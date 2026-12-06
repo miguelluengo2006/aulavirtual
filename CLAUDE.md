@@ -112,6 +112,7 @@ forum_threads (id, course_id, user_id, title, pinned, locked, created_at)
 forum_posts (id, thread_id, user_id, body, is_teacher, created_at)
 resources (id, course_id, module_id | lesson_id, kind: link|file, title, url, file_key, file_name,
            content_type, size_bytes, position)   -- material de apoyo; uno de los dos padres
+assistant_messages (id, user_id, course_id, lesson_id, created_at)   -- uso del asistente (sin el texto)
 ```
 
 `position` es un entero que empieza en 0; al reordenar desde el panel se reescriben las posiciones del grupo en una transacción.
@@ -137,6 +138,7 @@ Despliegue automático desde GitHub (`main` → producción). Variables de entor
 - `BETTER_AUTH_URL`: solo si se usa un dominio propio; si no, se toma la URL de producción de Vercel.
 - `RESEND_API_KEY` y `EMAIL_FROM`: emails de confirmación y recuperación. Sin ellos no se exige confirmar el email y no se puede recuperar la contraseña.
 - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`: para los vídeos.
+- `GEMINI_API_KEY` (y opcional `GEMINI_MODEL`, por defecto `gemini-2.5-flash`): asistente de los cursos. Sin ella, el asistente aparece como no activado.
 
 El build no necesita la base de datos (`src/db/index.ts` solo exige `DATABASE_URL` fuera de `next build`). 
 
@@ -283,6 +285,15 @@ Material de apoyo de una lección o de un módulo (los de un módulo salen en to
 - El alumno los descarga por `GET /api/recursos/<id>`: comprueba `canAccessCourse` y redirige a una URL firmada de 5 minutos que descarga con su nombre (`Content-Disposition: attachment`). Los enlaces también pasan por ahí y se abren en otra pestaña.
 - **CORS del bucket**: además de GET/HEAD, debe permitir **PUT** con la cabecera `Content-Type` desde la web (ver "Configuración de R2").
 
+## Asistente de los cursos (Gemini)
+
+Chat de estudio en cada lección (`src/components/classroom/course-assistant.tsx`), con respuestas en streaming desde `POST /api/asistente` (`src/app/api/asistente/route.ts`). Reglas puras con tests en `src/lib/assistant-rules.ts`.
+- Solo para quien tiene acceso al curso (`canAccessCourse`). La clave `GEMINI_API_KEY` solo vive en el servidor; el navegador nunca habla con Gemini (la CSP no cambia).
+- **Qué sabe**: descripción del curso y, de cada lección, título, descripción y puntos clave (`keyPoints`), marcando la lección actual (`buildSystemPrompt`). **Nunca** recibe las preguntas ni respuestas de los tests. Para que sepa más de cada vídeo, hay que enriquecer `description` y `keyPoints` (o añadir el guion a la lección).
+- Instrucciones: en español, breve, texto plano, basado en el material; si algo no está en el curso lo dice y remite a «Dudas»; no inventa; no da las respuestas del test; no sale de la temática.
+- **Límite**: 20 mensajes cada 10 min y 100 al día por persona (`ASSISTANT_LIMITS`). Cada pregunta se apunta en `assistant_messages` (quién, curso, lección y cuándo); **el texto de las conversaciones no se guarda en la base de datos**: vive en el navegador del alumno (`sessionStorage`, por lección). Historial enviado: últimos 12 turnos.
+- Pruebas en local sin clave real: `GEMINI_BASE_URL` apunta a un Gemini de mentira.
+
 ## Dudas y foro
 
 - **Dudas por lección** (apartado "Dudas" de la lección, `src/components/community/lesson-doubts.tsx`): cualquiera con acceso pregunta y responde; se avisa por email a los profesores del curso (`newQuestionTemplate`). Una duda pasa a `answered` cuando responde un profesor y vuelve a `open` si se borran todas sus respuestas de profesor.
@@ -307,9 +318,10 @@ Cuatro páginas en `src/app/(site)/`, con piezas comunes en `src/components/land
 ## Estructura de las páginas del curso
 
 - **Curso** (`/cursos/<slug>`): la ficha de la tienda (ver «Web pública»); con acceso muestra el progreso, «Continuar» y el foro.
-- **Aula**: el vídeo y el test van en **páginas distintas** con el mismo marco (`LessonFrame` en `src/components/classroom/lesson-frame.tsx`): ruta curso / módulo, título, "Lección N de M", pestañas **Vídeo · Test · Foro**, lección anterior y siguiente, e índice lateral con módulos desplegables (abierto el actual), progreso por módulo y, en cada lección, duración, si tiene test (y si ya lo hizo) y cuántos recursos. En móvil y tablet (< `lg`) el índice no va al final: es un desplegable "Contenido del curso" bajo las pestañas (`CourseIndex variant="compact"`). Los datos comunes los carga `loadLesson` (`src/lib/lesson-page.ts`), que comprueba sesión y acceso.
+- **Aula**: el vídeo y el test van en **páginas distintas** con el mismo marco (`LessonFrame` en `src/components/classroom/lesson-frame.tsx`): ruta curso / módulo, título, "Lección N de M", pestañas **Vídeo · Test · Asistente · Foro**, lección anterior y siguiente, e índice lateral con módulos desplegables (abierto el actual), progreso por módulo y, en cada lección, duración, si tiene test (y si ya lo hizo) y cuántos recursos. En móvil y tablet (< `lg`) el índice no va al final: es un desplegable "Contenido del curso" bajo las pestañas (`CourseIndex variant="compact"`). Los datos comunes los carga `loadLesson` (`src/lib/lesson-page.ts`), que comprueba sesión y acceso.
 - **Vídeo** (`/cursos/<slug>/<lección>`): reproductor; atajos; **Resumen del vídeo** (descripción + puntos clave); **Recursos** (de la lección y de su módulo); tarjeta para ir al test (con el mejor resultado); **Dudas**.
 - **Test** (`/cursos/<slug>/<lección>/test`): solo el test (`LessonQuiz`); si no ha visto el vídeo, se le sugiere verlo antes. Sin test, redirige al vídeo.
+- **Asistente** (`/cursos/<slug>/<lección>/asistente`): chat con el asistente del curso (ver "Asistente de los cursos").
 
 ## Diseño
 

@@ -54,3 +54,4 @@ export type LessonContext = Awaited<ReturnType<typeof loadLesson>>;
 
 export const lessonUrl = (slug: string, externalId: string) => `/cursos/${slug}/${externalId}`;
 export const testUrl = (slug: string, externalId: string) => `/cursos/${slug}/${externalId}/test`;
+export const assistantUrl = (slug: string, externalId: string) => `/cursos/${slug}/${externalId}/asistente`;

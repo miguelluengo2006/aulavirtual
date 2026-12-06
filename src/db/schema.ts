@@ -522,6 +522,28 @@ export const adminAuditLog = pgTable(
   ],
 );
 
+// Uso del asistente de los cursos: solo cuántos mensajes y de quién (para el límite y
+// las métricas). El texto de las conversaciones NO se guarda.
+export const assistantMessages = pgTable(
+  "assistant_messages",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    lessonId: text("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("assistant_messages_user_created_idx").on(t.userId, t.createdAt),
+    index("assistant_messages_course_idx").on(t.courseId),
+    index("assistant_messages_lesson_idx").on(t.lessonId),
+  ],
+);
+
 // ─────────────────────────────────────────────────────────────
 // Relaciones (para db.query.*)
 // ─────────────────────────────────────────────────────────────

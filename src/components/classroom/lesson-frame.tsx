@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { CaptureGuard } from "@/components/capture-guard";
 import { formatDuration, plural } from "@/lib/format";
-import { lessonUrl, testUrl, type LessonContext } from "@/lib/lesson-page";
+import { assistantUrl, lessonUrl, testUrl, type LessonContext } from "@/lib/lesson-page";
 
-type Tab = "video" | "test";
+type Tab = "video" | "test" | "asistente";
 
 /**
  * Marco del aula: cabecera de la lección, pestañas (Vídeo / Test / Foro),
@@ -62,14 +62,15 @@ function LessonTabs({ ctx, active }: { ctx: LessonContext; active: Tab }) {
   const quiz = lesson.quiz;
   const result = quiz ? quizResults.get(quiz.id) : undefined;
   const hasTest = Boolean(quiz && quiz.questions.length > 0);
+  // En móvil hay hasta 4 pestañas: sin iconos y más juntas.
   const tabClass = (on: boolean) =>
-    `flex items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition-colors sm:px-4 ${
+    `flex items-center justify-center gap-2 rounded-full px-2 py-2 text-sm font-medium transition-colors sm:px-4 [&>svg]:hidden sm:[&>svg]:block ${
       on ? "bg-white text-navy" : "text-muted hover:bg-white/8 hover:text-white"
     }`;
   return (
     <nav
       aria-label="Partes de la lección"
-      className={`glass grid w-full gap-1 !rounded-full p-1 sm:inline-flex sm:w-auto ${hasTest ? "grid-cols-3" : "grid-cols-2"}`}
+      className={`glass grid w-full gap-1 !rounded-full p-1 sm:inline-flex sm:w-auto ${hasTest ? "grid-cols-4" : "grid-cols-3"}`}
     >
       <Link href={lessonUrl(course.slug, lesson.externalId)} aria-current={active === "video" ? "page" : undefined} className={tabClass(active === "video")}>
         <PlayIcon /> Vídeo
@@ -84,6 +85,13 @@ function LessonTabs({ ctx, active }: { ctx: LessonContext; active: Tab }) {
           )}
         </Link>
       )}
+      <Link
+        href={assistantUrl(course.slug, lesson.externalId)}
+        aria-current={active === "asistente" ? "page" : undefined}
+        className={tabClass(active === "asistente")}
+      >
+        <SparkIcon /> Asistente
+      </Link>
       <Link href={`/cursos/${course.slug}/foro`} className={tabClass(false)}>
         <ChatIcon />
         <span>
@@ -261,6 +269,19 @@ function CheckIcon() {
   return (
     <svg aria-hidden viewBox="0 0 20 20" className="size-4">
       <path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function SparkIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className="size-4">
+      <path
+        d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6L10 3z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
