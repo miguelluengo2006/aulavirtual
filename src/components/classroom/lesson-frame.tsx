@@ -7,8 +7,8 @@ import { courseSteps, lessonUrl, stepUrl, testUrl, type LessonContext } from "@/
 type Tab = "video" | "test";
 
 /**
- * Marco del aula: cabecera, pestañas (Lección / Foro), índice del curso y el botón
- * flotante del asistente.
+ * Marco del aula: cabecera, índice del curso y los botones flotantes del foro y del
+ * asistente (abajo a la derecha).
  * El vídeo y su test son pasos seguidos del recorrido (el test aparece en el índice
  * justo debajo de su vídeo). Cada página pone abajo sus botones (LessonActions).
  */
@@ -17,8 +17,8 @@ export function LessonFrame({ ctx, tab, children }: { ctx: LessonContext; tab: T
   const completed = progress.get(lesson.id)?.completed;
 
   return (
-    // pb-20: que el botón flotante del asistente no tape los últimos botones en el móvil.
-    <div className="grid gap-8 pb-20 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:pb-0 xl:gap-10">
+    // pb-36: que los botones flotantes (foro y asistente) no tapen lo último de la página en el móvil.
+    <div className="grid gap-8 pb-36 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:pb-0 xl:gap-10">
       <CaptureGuard watermark={ctx.watermark}>
         <div className="min-w-0 space-y-6">
           <header className="space-y-4">
@@ -48,7 +48,6 @@ export function LessonFrame({ ctx, tab, children }: { ctx: LessonContext; tab: T
               </p>
             </div>
             <CourseIndex ctx={ctx} tab={tab} variant="compact" />
-            <LessonTabs ctx={ctx} active={tab} />
           </header>
 
           {children}
@@ -58,28 +57,13 @@ export function LessonFrame({ ctx, tab, children }: { ctx: LessonContext; tab: T
       <CourseIndex ctx={ctx} tab={tab} variant="aside" />
 
       {/* Fuera de CaptureGuard: el chat se puede copiar y no se tapa con la lección. */}
-      <AssistantLauncher key={ctx.lesson.id} lessonId={ctx.lesson.id} enabled={Boolean(process.env.GEMINI_API_KEY)} />
+      <AssistantLauncher
+        key={ctx.lesson.id}
+        lessonId={ctx.lesson.id}
+        enabled={Boolean(process.env.GEMINI_API_KEY)}
+        forumUrl={`/cursos/${ctx.course.slug}/foro`}
+      />
     </div>
-  );
-}
-
-function LessonTabs({ ctx, active }: { ctx: LessonContext; active: Tab }) {
-  const { course, lesson } = ctx;
-  const tab = (on: boolean) =>
-    `-mb-px flex shrink-0 items-center gap-2 border-b-2 px-1 pb-3 text-sm font-medium transition-colors ${
-      on ? "border-accent text-white" : "border-transparent text-muted hover:text-white"
-    }`;
-  // El test no es una pestaña: es el paso siguiente al vídeo (ver el índice y los botones).
-  // El asistente tampoco: es el botón flotante.
-  return (
-    <nav aria-label="Partes de la lección" className="flex gap-5 overflow-x-auto border-b border-white/10 sm:gap-7">
-      <Link href={lessonUrl(course.slug, lesson.externalId)} aria-current={active === "video" ? "page" : undefined} className={tab(true)}>
-        Lección
-      </Link>
-      <Link href={`/cursos/${course.slug}/foro`} className={tab(false)}>
-        Foro
-      </Link>
-    </nav>
   );
 }
 

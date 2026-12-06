@@ -236,11 +236,12 @@ function CourseAssistant({
 }
 
 /**
- * Botón flotante del asistente (abajo a la derecha) que abre el chat encima de la
- * lección: ventana pequeña en ordenador y pantalla completa en el móvil. Se puede
- * seguir viendo el vídeo con el chat abierto. Escape lo cierra.
+ * Botones flotantes de la lección, abajo a la derecha: el foro del curso y, debajo,
+ * el asistente, que abre el chat encima de la lección (ventana pequeña en ordenador,
+ * pantalla completa en el móvil). En el móvil son redondos y solo con icono.
+ * Se puede seguir viendo el vídeo con el chat abierto. Escape lo cierra.
  */
-export function AssistantLauncher({ lessonId, enabled }: { lessonId: string; enabled: boolean }) {
+export function AssistantLauncher({ lessonId, enabled, forumUrl }: { lessonId: string; enabled: boolean; forumUrl: string }) {
   const [open, setOpen] = useState(false);
   // Una vez abierto, el chat se queda montado (oculto al cerrarlo): no se pierde la
   // conversación y una respuesta a medias sigue llegando.
@@ -260,6 +261,9 @@ export function AssistantLauncher({ lessonId, enabled }: { lessonId: string; ena
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const fab =
+    "pointer-events-auto flex size-14 items-center justify-center gap-2 rounded-full text-sm font-medium shadow-xl shadow-black/40 transition focus-visible:outline-2 focus-visible:outline-offset-2 sm:size-auto sm:px-5 sm:py-3.5";
+
   return (
     <>
       {mounted && (
@@ -268,42 +272,61 @@ export function AssistantLauncher({ lessonId, enabled }: { lessonId: string; ena
           hidden={!open}
           role="dialog"
           aria-label="Asistente del curso"
-          className="fixed inset-0 z-50 flex flex-col overflow-hidden border-white/12 bg-navy/95 shadow-2xl shadow-black/60 backdrop-blur-xl sm:inset-auto sm:bottom-24 sm:right-6 sm:h-[min(640px,calc(100vh-8rem))] sm:w-[400px] sm:rounded-3xl sm:border"
+          className="fixed inset-0 z-50 flex flex-col overflow-hidden border-white/12 shadow-2xl shadow-black/60 backdrop-blur-xl sm:inset-auto sm:bottom-24 sm:right-6 sm:h-[min(640px,calc(100vh-8rem))] sm:w-[400px] sm:rounded-3xl sm:border"
           style={{ backgroundColor: "rgb(6 20 48 / 0.97)" }}
         >
           <CourseAssistant lessonId={lessonId} enabled={enabled} open={open} onClose={close} />
         </div>
       )}
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => {
-          if (open) return close();
-          setMounted(true);
-          setOpen(true);
-        }}
-        aria-label={open ? "Cerrar el asistente" : "Pregunta al asistente"}
-        className={`fixed bottom-5 right-5 z-40 size-14 items-center justify-center gap-2 rounded-full bg-white text-sm font-medium text-navy shadow-xl shadow-black/40 transition hover:bg-white/90 sm:bottom-6 sm:right-6 sm:size-auto sm:px-5 sm:py-3.5 ${
-          open ? "hidden sm:flex" : "flex"
-        }`}
-      >
-        <svg aria-hidden viewBox="0 0 20 20" className="size-6 sm:size-5">
-          {open ? (
-            <path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          ) : (
-            <path
-              d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6L10 3z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-          )}
-        </svg>
-        <span className="hidden sm:inline">{open ? "Cerrar" : "Pregunta al asistente"}</span>
-      </button>
+
+      <div className="pointer-events-none fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+        {!open && (
+          <a
+            href={forumUrl}
+            aria-label="Foro del curso"
+            className={`${fab} border border-white/25 bg-white/15 text-white backdrop-blur-md hover:bg-white/25`}
+          >
+            <svg aria-hidden viewBox="0 0 20 20" className="size-6 sm:size-5">
+              <path
+                d="M4 5.5A1.5 1.5 0 015.5 4h9A1.5 1.5 0 0116 5.5v6a1.5 1.5 0 01-1.5 1.5H9l-3.5 3v-3A1.5 1.5 0 014 11.5v-6z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="hidden sm:inline">Foro del curso</span>
+          </a>
+        )}
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => {
+            if (open) return close();
+            setMounted(true);
+            setOpen(true);
+          }}
+          aria-label={open ? "Cerrar el asistente" : "Pregunta al asistente"}
+          className={`${fab} bg-accent text-navy hover:brightness-110 ${open ? "max-sm:hidden" : ""}`}
+        >
+          <svg aria-hidden viewBox="0 0 20 20" className="size-6 sm:size-5">
+            {open ? (
+              <path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            ) : (
+              <path
+                d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6L10 3z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+            )}
+          </svg>
+          <span className="hidden sm:inline">{open ? "Cerrar" : "Pregunta al asistente"}</span>
+        </button>
+      </div>
     </>
   );
 }
