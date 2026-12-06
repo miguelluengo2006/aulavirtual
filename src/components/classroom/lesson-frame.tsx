@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { CaptureGuard } from "@/components/capture-guard";
 import { formatDuration, plural } from "@/lib/format";
-import { assistantUrl, lessonUrl, testUrl, type LessonContext } from "@/lib/lesson-page";
+import { assistantUrl, courseSteps, lessonUrl, stepUrl, testUrl, type LessonContext } from "@/lib/lesson-page";
 
 type Tab = "video" | "test" | "asistente";
 
 /**
- * Marco del aula: cabecera de la lección, pestañas (Vídeo / Test / Asistente / Foro)
- * e índice del curso. El vídeo, el test y el asistente van en páginas distintas;
- * esto es lo que comparten. Cada página pone abajo sus botones (LessonActions).
+ * Marco del aula: cabecera, pestañas (Lección / Asistente / Foro) e índice del curso.
+ * El vídeo y su test son pasos seguidos del recorrido (el test aparece en el índice
+ * justo debajo de su vídeo). Cada página pone abajo sus botones (LessonActions).
  */
 export function LessonFrame({ ctx, tab, children }: { ctx: LessonContext; tab: Tab; children: React.ReactNode }) {
   const { lesson, currentModule: module, moduleIndex, index, all, progress } = ctx;
@@ -25,18 +25,18 @@ export function LessonFrame({ ctx, tab, children }: { ctx: LessonContext; tab: T
                   Módulo {moduleIndex + 1} · {module.title}
                 </p>
               )}
-              <h1 className="text-2xl sm:text-3xl">{lesson.title}</h1>
+              <h1 className="text-2xl sm:text-3xl">{tab === "test" ? `Test: ${lesson.title}` : lesson.title}</h1>
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-subtle">
                 <span>
-                  Lección {index + 1} de {all.length}
+                  {tab === "test" ? "Repaso de la lección" : "Lección"} {index + 1} de {all.length}
                 </span>
-                {lesson.durationSeconds ? (
+                {tab !== "test" && lesson.durationSeconds ? (
                   <>
                     <span aria-hidden>·</span>
                     <span>{formatDuration(lesson.durationSeconds)}</span>
                   </>
                 ) : null}
-                {completed && (
+                {tab !== "test" && completed && (
                   <>
                     <span aria-hidden>·</span>
                     <span className="text-accent">Vídeo visto</span>
@@ -44,7 +44,7 @@ export function LessonFrame({ ctx, tab, children }: { ctx: LessonContext; tab: T
                 )}
               </p>
             </div>
-            <CourseIndex ctx={ctx} variant="compact" />
+            <CourseIndex ctx={ctx} tab={tab} variant="compact" />
             <LessonTabs ctx={ctx} active={tab} />
           </header>
 
@@ -52,35 +52,24 @@ export function LessonFrame({ ctx, tab, children }: { ctx: LessonContext; tab: T
         </div>
       </CaptureGuard>
 
-      <CourseIndex ctx={ctx} variant="aside" />
+      <CourseIndex ctx={ctx} tab={tab} variant="aside" />
     </div>
   );
 }
 
 function LessonTabs({ ctx, active }: { ctx: LessonContext; active: Tab }) {
-  const { course, lesson, quizResults } = ctx;
-  const quiz = lesson.quiz;
-  const testDone = quiz ? quizResults.has(quiz.id) : false;
-  const hasTest = Boolean(quiz && quiz.questions.length > 0);
+  const { course, lesson } = ctx;
   const tab = (on: boolean) =>
     `-mb-px flex shrink-0 items-center gap-2 border-b-2 px-1 pb-3 text-sm font-medium transition-colors ${
       on ? "border-accent text-white" : "border-transparent text-muted hover:text-white"
     }`;
+  // El test no es una pestaña: es el paso siguiente al vídeo (ver el índice y los botones).
+  const inLesson = active === "video" || active === "test";
   return (
     <nav aria-label="Partes de la lección" className="flex gap-5 overflow-x-auto border-b border-white/10 sm:gap-7">
-      <Link href={lessonUrl(course.slug, lesson.externalId)} aria-current={active === "video" ? "page" : undefined} className={tab(active === "video")}>
-        Vídeo
+      <Link href={lessonUrl(course.slug, lesson.externalId)} aria-current={active === "video" ? "page" : undefined} className={tab(inLesson)}>
+        Lección
       </Link>
-      {hasTest && (
-        <Link href={testUrl(course.slug, lesson.externalId)} aria-current={active === "test" ? "page" : undefined} className={tab(active === "test")}>
-          Test
-          {testDone && (
-            <span aria-label="hecho" className="grid size-4 place-items-center rounded-full bg-accent text-[9px] text-navy">
-              ✓
-            </span>
-          )}
-        </Link>
-      )}
       <Link
         href={assistantUrl(course.slug, lesson.externalId)}
         aria-current={active === "asistente" ? "page" : undefined}
@@ -96,22 +85,34 @@ function LessonTabs({ ctx, active }: { ctx: LessonContext; active: Tab }) {
 }
 
 /**
- * Botones para avanzar, en un único sitio: lección anterior a la izquierda y, a la
- * derecha, la acción secundaria de la página (si la hay) y la siguiente lección.
+ * Botones para avanzar por el recorrido (vídeo → test → siguiente vídeo…), en un
+ * único sitio: paso anterior a la izquierda y siguiente a la derecha. Si lo siguiente
+ * es el test, también "Saltar el test" (el test no bloquea).
  */
 export function LessonActions({
   ctx,
+  at,
   secondary,
 }: {
   ctx: LessonContext;
+  at: Tab;
   secondary?: { href: string; label: string };
 }) {
-  const { course, prev, next } = ctx;
+  const { course, lesson, quizResults } = ctx;
+  const steps = courseSteps(ctx.all);
+  const i = steps.findIndex((s) => s.lesson.id === lesson.id && s.kind === (at === "test" ? "test" : "video"));
+  const prev = at === "asistente" ? null : steps[i - 1];
+  const next = steps[i + 1];
+  const afterNext = steps[i + 2];
+  const testDone = lesson.quiz ? quizResults.has(lesson.quiz.id) : false;
+
+  const prevLabel = !prev ? "" : prev.lesson.id === lesson.id ? "Volver al vídeo" : prev.kind === "test" ? "Test anterior" : "Lección anterior";
+
   return (
     <nav aria-label="Avanzar" className="flex flex-wrap items-center justify-between gap-3">
       {prev ? (
-        <Link href={lessonUrl(course.slug, prev.externalId)} className="btn btn-ghost btn-sm" title={prev.title}>
-          Lección anterior
+        <Link href={stepUrl(course.slug, prev)} className="btn btn-ghost btn-sm" title={prev.lesson.title}>
+          {prevLabel}
         </Link>
       ) : (
         <span />
@@ -122,8 +123,17 @@ export function LessonActions({
             {secondary.label}
           </Link>
         )}
-        {next ? (
-          <Link href={lessonUrl(course.slug, next.externalId)} className="btn btn-primary btn-sm" title={next.title}>
+        {next?.kind === "test" ? (
+          <>
+            <Link href={afterNext ? stepUrl(course.slug, afterNext) : `/cursos/${course.slug}`} className="btn btn-ghost btn-sm">
+              Saltar el test
+            </Link>
+            <Link href={stepUrl(course.slug, next)} className="btn btn-primary btn-sm">
+              {testDone ? "Repetir el test" : "Hacer el test"}
+            </Link>
+          </>
+        ) : next ? (
+          <Link href={stepUrl(course.slug, next)} className="btn btn-primary btn-sm" title={next.lesson.title}>
             Siguiente lección
           </Link>
         ) : (
@@ -141,7 +151,7 @@ export function LessonActions({
  * "aside": columna lateral en escritorio. "compact": en móvil y tablet, un desplegable bajo las
  * pestañas (cerrado), para no tener que bajar hasta el final de la página para cambiar de lección.
  */
-function CourseIndex({ ctx, variant }: { ctx: LessonContext; variant: "aside" | "compact" }) {
+function CourseIndex({ ctx, tab, variant }: { ctx: LessonContext; tab: Tab; variant: "aside" | "compact" }) {
   const { course, all, progress } = ctx;
   const done = all.filter((l) => progress.get(l.id)?.completed).length;
   const pct = all.length ? Math.round((done / all.length) * 100) : 0;
@@ -166,7 +176,7 @@ function CourseIndex({ ctx, variant }: { ctx: LessonContext; variant: "aside" | 
           </svg>
         </summary>
         <div className="max-h-[65vh] overflow-y-auto border-t border-white/10 p-2">
-          <ModuleList ctx={ctx} />
+          <ModuleList ctx={ctx} tab={tab} />
         </div>
       </details>
     );
@@ -189,12 +199,12 @@ function CourseIndex({ ctx, variant }: { ctx: LessonContext; variant: "aside" | 
           <span className={pct === 100 ? "text-accent" : ""}>{pct} %</span>
         </p>
       </div>
-      <ModuleList ctx={ctx} />
+      <ModuleList ctx={ctx} tab={tab} />
     </aside>
   );
 }
 
-function ModuleList({ ctx }: { ctx: LessonContext }) {
+function ModuleList({ ctx, tab }: { ctx: LessonContext; tab: Tab }) {
   const { course, lesson, moduleIndex, progress, quizResults, resourceCounts } = ctx;
   return (
       <div className="space-y-1.5">
@@ -221,12 +231,14 @@ function ModuleList({ ctx }: { ctx: LessonContext }) {
               <ol className="mt-0.5 space-y-0.5 pb-1">
                 {m.lessons.map((l) => {
                   const completed = progress.get(l.id)?.completed;
-                  const current = l.id === lesson.id;
-                  const testDone = l.quiz ? quizResults.has(l.quiz.id) : false;
+                  const here = l.id === lesson.id;
+                  const current = here && tab !== "test";
+                  const currentTest = here && tab === "test";
+                  const hasTest = Boolean(l.quiz && l.quiz.questions.length > 0);
+                  const result = l.quiz ? quizResults.get(l.quiz.id) : undefined;
                   const res = resourceCounts.lesson.get(l.id) ?? 0;
                   const meta = [
                     l.durationSeconds ? formatDuration(l.durationSeconds) : null,
-                    l.quiz && l.quiz.questions.length > 0 ? (testDone ? "Test hecho" : "Test") : null,
                     res > 0 ? plural(res, "recurso", "recursos") : null,
                   ].filter(Boolean);
                   return (
@@ -248,6 +260,30 @@ function ModuleList({ ctx }: { ctx: LessonContext }) {
                           )}
                         </span>
                       </Link>
+                      {hasTest && (
+                        <Link
+                          href={testUrl(course.slug, l.externalId)}
+                          aria-current={currentTest ? "page" : undefined}
+                          className={`ml-5 mt-0.5 flex items-center gap-3 rounded-2xl px-3 py-1.5 text-sm ${
+                            currentTest ? "bg-white text-navy" : "text-muted hover:bg-white/5 hover:text-white"
+                          }`}
+                        >
+                          <span
+                            aria-hidden
+                            className={`grid size-4 shrink-0 place-items-center rounded-[5px] text-[9px] ${
+                              result ? "bg-accent text-navy" : currentTest ? "border border-navy/30" : "border border-white/25"
+                            }`}
+                          >
+                            {result && "✓"}
+                          </span>
+                          <span className="min-w-0 flex-1 leading-snug">
+                            Test
+                            <span className={`ml-2 text-xs ${currentTest ? "text-navy/60" : "text-subtle"}`}>
+                              {result ? `Hecho · ${Math.round(result.best * 100)} %` : `${Math.min(5, l.quiz!.questions.length)} preguntas`}
+                            </span>
+                          </span>
+                        </Link>
+                      )}
                     </li>
                   );
                 })}

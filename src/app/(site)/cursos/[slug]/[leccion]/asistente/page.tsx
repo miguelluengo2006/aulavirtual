@@ -18,7 +18,7 @@ async function LessonAssistant({ params }: { params: Promise<{ slug: string; lec
   return (
     <LessonFrame ctx={ctx} tab="asistente">
       <CourseAssistant lessonId={ctx.lesson.id} enabled={Boolean(process.env.GEMINI_API_KEY)} />
-      <LessonActions ctx={ctx} secondary={{ href: lessonUrl(ctx.course.slug, ctx.lesson.externalId), label: "Volver al vídeo" }} />
+      <LessonActions ctx={ctx} at="asistente" secondary={{ href: lessonUrl(ctx.course.slug, ctx.lesson.externalId), label: "Volver al vídeo" }} />
     </LessonFrame>
   );
 }

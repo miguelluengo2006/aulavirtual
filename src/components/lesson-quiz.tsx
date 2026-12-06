@@ -49,7 +49,7 @@ export function LessonQuiz({
     <section id="quiz" className="glass scroll-mt-24 space-y-6 p-5 sm:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="text-2xl">Test de la lección</h2>
+          <h2 className="text-2xl">Preguntas de repaso</h2>
           <p className="text-sm text-muted">
             Comprueba lo que has entendido del vídeo. No cuenta para avanzar.
             {morePool && ` Cada intento te saca ${quiz.questions.length} de ${quiz.poolSize} preguntas.`}

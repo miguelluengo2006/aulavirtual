@@ -52,6 +52,23 @@ export async function loadLesson(slug: string, leccion: string, path: string) {
 
 export type LessonContext = Awaited<ReturnType<typeof loadLesson>>;
 
+/**
+ * Recorrido del curso paso a paso: cada vídeo y, justo después, su test (si lo tiene).
+ * Los botones de avanzar siguen este orden. El test no bloquea: se puede saltar.
+ */
+export type Step = { kind: "video" | "test"; lesson: LessonContext["all"][number] };
+
+export function courseSteps(all: LessonContext["all"]): Step[] {
+  return all.flatMap((l) =>
+    l.quiz && l.quiz.questions.length > 0
+      ? [{ kind: "video" as const, lesson: l }, { kind: "test" as const, lesson: l }]
+      : [{ kind: "video" as const, lesson: l }],
+  );
+}
+
+export const stepUrl = (slug: string, s: Step) =>
+  s.kind === "test" ? testUrl(slug, s.lesson.externalId) : lessonUrl(slug, s.lesson.externalId);
+
 export const lessonUrl = (slug: string, externalId: string) => `/cursos/${slug}/${externalId}`;
 export const testUrl = (slug: string, externalId: string) => `/cursos/${slug}/${externalId}/test`;
 export const assistantUrl = (slug: string, externalId: string) => `/cursos/${slug}/${externalId}/asistente`;

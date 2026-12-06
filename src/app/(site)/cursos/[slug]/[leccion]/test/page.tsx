@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LessonActions, LessonFrame } from "@/components/classroom/lesson-frame";
@@ -27,16 +26,9 @@ async function LessonTest({ params }: { params: Promise<{ slug: string; leccion:
 
   return (
     <LessonFrame ctx={ctx} tab="test">
-      {!watched && (
-        <p className="inset flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm text-muted">
-          <span>Te recomendamos ver el vídeo antes de hacer el test.</span>
-          <Link href={lessonUrl(course.slug, lesson.externalId)} className="btn btn-ghost btn-sm">
-            Ver el vídeo
-          </Link>
-        </p>
-      )}
+      {!watched && <p className="text-sm text-subtle">Te recomendamos ver el vídeo antes de hacer el test.</p>}
       <LessonQuiz quiz={quiz} lastAttempt={lastAttempt} />
-      <LessonActions ctx={ctx} secondary={{ href: lessonUrl(ctx.course.slug, ctx.lesson.externalId), label: "Volver al vídeo" }} />
+      <LessonActions ctx={ctx} at="test" />
     </LessonFrame>
   );
 }

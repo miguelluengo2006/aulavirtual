@@ -5,7 +5,7 @@ import { SectionTabs } from "@/components/classroom/section-tabs";
 import { LessonResources } from "@/components/classroom/lesson-resources";
 import { LessonDoubts } from "@/components/community/lesson-doubts";
 import { VideoPlayer } from "@/components/video-player";
-import { loadLesson, testUrl } from "@/lib/lesson-page";
+import { loadLesson } from "@/lib/lesson-page";
 import { r2Origin } from "@/lib/r2";
 import { resourcesForLesson } from "@/lib/resources";
 
@@ -22,7 +22,7 @@ export default function LessonPage({ params }: PageProps<"/cursos/[slug]/[leccio
 async function Lesson({ params }: { params: Promise<{ slug: string; leccion: string }> }) {
   const { slug, leccion } = await params;
   const ctx = await loadLesson(slug, leccion, `/cursos/${slug}/${leccion}`);
-  const { course, lesson, currentModule, progress, quizResults, user, role } = ctx;
+  const { course, lesson, currentModule, progress, user, role } = ctx;
 
   // Abre ya la conexión con R2: el primer segmento llega antes.
   const videoOrigin = r2Origin();
@@ -31,8 +31,6 @@ async function Lesson({ params }: { params: Promise<{ slug: string; leccion: str
   const res = await resourcesForLesson(lesson.id, currentModule?.id ?? null);
   const mine = progress.get(lesson.id);
   const hasSummary = Boolean(lesson.description) || lesson.keyPoints.length > 0;
-  const quiz = lesson.quiz && lesson.quiz.questions.length > 0 ? lesson.quiz : null;
-  const result = quiz ? quizResults.get(quiz.id) : undefined;
   const resourceTotal = res.lesson.length + res.module.length;
 
   const summary = hasSummary ? (
@@ -63,10 +61,7 @@ async function Lesson({ params }: { params: Promise<{ slug: string; leccion: str
         startAt={mine && !mine.completed ? mine.position : 0}
       />
 
-      <LessonActions
-        ctx={ctx}
-        secondary={quiz ? { href: testUrl(course.slug, lesson.externalId), label: result ? "Repetir el test" : "Hacer el test" } : undefined}
-      />
+      <LessonActions ctx={ctx} at="video" />
 
       <SectionTabs
         sections={[
