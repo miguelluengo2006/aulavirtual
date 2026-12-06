@@ -1,6 +1,24 @@
 // Asistente de los cursos (Gemini): reglas puras, con tests.
 import { z } from "zod";
 
+/**
+ * Modelos de Gemini, del preferido al de reserva. Por defecto, el más económico con
+ * buena calidad: la familia Flash-Lite, con el alias "-latest" de Google, que apunta
+ * siempre a la versión vigente (no se rompe cuando Google retira una versión).
+ * GEMINI_MODEL en Vercel permite fijar otro.
+ */
+export const DEFAULT_MODELS = ["gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+
+export function modelCandidates(envModel?: string): string[] {
+  const own = envModel?.trim();
+  return own ? [own, ...DEFAULT_MODELS.filter((m) => m !== own)] : DEFAULT_MODELS;
+}
+
+/** ¿Google ha rechazado la petición porque no conoce ese modelo? (entonces se prueba otro) */
+export function isModelNotFound(status: number, body: string): boolean {
+  return status === 404 || (status === 400 && /model|not found|not supported/i.test(body));
+}
+
 /** Mensajes por persona: en 10 minutos y en un día (todos los cursos). */
 export const ASSISTANT_LIMITS = { per10Min: 20, perDay: 100 };
 /** Longitud máxima de una pregunta y del historial que se envía. */

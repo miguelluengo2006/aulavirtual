@@ -138,7 +138,7 @@ Despliegue automático desde GitHub (`main` → producción). Variables de entor
 - `BETTER_AUTH_URL`: solo si se usa un dominio propio; si no, se toma la URL de producción de Vercel.
 - `RESEND_API_KEY` y `EMAIL_FROM`: emails de confirmación y recuperación. Sin ellos no se exige confirmar el email y no se puede recuperar la contraseña.
 - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`: para los vídeos.
-- `GEMINI_API_KEY` (y opcional `GEMINI_MODEL`, por defecto `gemini-2.5-flash`): asistente de los cursos. Sin ella, el asistente aparece como no activado.
+- `GEMINI_API_KEY` (y opcional `GEMINI_MODEL`): asistente de los cursos. Sin ella, el asistente aparece como no activado. Modelo por defecto: `gemini-flash-lite-latest` (el más económico con buena calidad; alias de Google que apunta siempre a la versión vigente), con reservas `gemini-2.5-flash-lite` y `gemini-flash-latest` si Google no reconoce el nombre (`modelCandidates`).
 
 El build no necesita la base de datos (`src/db/index.ts` solo exige `DATABASE_URL` fuera de `next build`). 
 
@@ -293,6 +293,7 @@ Chat de estudio en cada lección (`src/components/classroom/course-assistant.tsx
 - **Qué sabe**: descripción del curso y, de cada lección, título, descripción y puntos clave (`keyPoints`), marcando la lección actual (`buildSystemPrompt`). **Nunca** recibe las preguntas ni respuestas de los tests. Para que sepa más de cada vídeo, hay que enriquecer `description` y `keyPoints` (o añadir el guion a la lección).
 - Instrucciones: en español, breve, texto plano. **Solo responde sobre el contenido del curso** con el material que recibe: lo que no está en el curso (aunque sea del mismo tema) o no tiene que ver con él lo rechaza con amabilidad y remite a «Dudas»; no da conocimiento de fuera; no inventa; no da las respuestas del test.
 - **Límite**: 20 mensajes cada 10 min y 100 al día por persona (`ASSISTANT_LIMITS`). Cada pregunta se apunta en `assistant_messages` (quién, curso, lección y cuándo); **el texto de las conversaciones no se guarda en la base de datos**: vive en el navegador del alumno (`sessionStorage`, por lección). Historial enviado: últimos 12 turnos.
+- **Modelo**: Flash-Lite por precio (`DEFAULT_MODELS` en `assistant-rules.ts`). Si Google responde que no conoce el modelo, la ruta prueba el siguiente de la lista (`isModelNotFound`); con otros errores (cuota, clave) no reintenta.
 - Pruebas en local sin clave real: `GEMINI_BASE_URL` apunta a un Gemini de mentira.
 
 ## Dudas y foro

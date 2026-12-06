@@ -3,6 +3,8 @@ import {
   assistantRequestSchema,
   buildSystemPrompt,
   canAskNow,
+  isModelNotFound,
+  modelCandidates,
   MAX_HISTORY,
   splitSse,
   textFromGeminiEvent,
@@ -90,5 +92,21 @@ describe("respuesta de Gemini en streaming", () => {
     });
     expect(textFromGeminiEvent(ev)).toBe("Hola mundo");
     expect(textFromGeminiEvent("no json")).toBe("");
+  });
+});
+
+describe("modelo de Gemini", () => {
+  it("por defecto, el económico (Flash-Lite) con reservas", () => {
+    expect(modelCandidates()).toEqual(["gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-flash-latest"]);
+    expect(modelCandidates("  ")[0]).toBe("gemini-flash-lite-latest");
+  });
+  it("GEMINI_MODEL va primero, sin repetir", () => {
+    expect(modelCandidates("gemini-2.5-flash-lite")).toEqual(["gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"]);
+  });
+  it("solo cambia de modelo si Google no lo conoce", () => {
+    expect(isModelNotFound(404, "")).toBe(true);
+    expect(isModelNotFound(400, "models/x is not found for API version v1beta")).toBe(true);
+    expect(isModelNotFound(429, "quota")).toBe(false);
+    expect(isModelNotFound(403, "API key not valid")).toBe(false);
   });
 });

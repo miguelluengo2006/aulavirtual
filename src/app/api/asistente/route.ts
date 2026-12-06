@@ -6,6 +6,8 @@ import {
   assistantRequestSchema,
   buildSystemPrompt,
   canAskNow,
+  isModelNotFound,
+  modelCandidates,
   splitSse,
   textFromGeminiEvent,
   trimHistory,
@@ -16,7 +18,6 @@ import { getCurrentUser } from "@/lib/session";
 // Respuestas largas en streaming: hasta 60 s.
 export const maxDuration = 60;
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
 
 const text = (body: string, status: number) =>
   new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
@@ -69,34 +70,44 @@ export async function POST(request: Request) {
 
   await db.insert(assistantMessages).values({ userId: user.id, courseId: lesson.courseId, lessonId });
 
-  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
   const contents = [
     ...trimHistory(history).map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
     { role: "user", parts: [{ text: question }] },
   ];
+  const payload = JSON.stringify({
+    systemInstruction: { parts: [{ text: buildSystemPrompt(course, lessonId, user.name.split(" ")[0]) }] },
+    contents,
+    generationConfig: { temperature: 0.4, maxOutputTokens: 1200 },
+  });
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(
-      // GEMINI_BASE_URL solo para pruebas con un Gemini de mentira en local.
-      `${process.env.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com"}/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: buildSystemPrompt(course, lessonId, user.name.split(" ")[0]) }] },
-          contents,
-          generationConfig: { temperature: 0.4, maxOutputTokens: 1200 },
-        }),
-        signal: AbortSignal.timeout(55_000),
-      },
-    );
-  } catch (e) {
-    console.error("[asistente] no se pudo conectar con Gemini:", e);
-    return text("El asistente no está disponible ahora mismo. Inténtalo en unos minutos.", 502);
+  // Modelo económico; si Google no reconoce el nombre (lo retiran o lo cambian),
+  // se prueba el siguiente de la lista en vez de dejar al alumno sin respuesta.
+  let upstream: Response | null = null;
+  for (const model of modelCandidates(process.env.GEMINI_MODEL)) {
+    try {
+      upstream = await fetch(
+        // GEMINI_BASE_URL solo para pruebas con un Gemini de mentira en local.
+        `${process.env.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com"}/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: payload,
+          signal: AbortSignal.timeout(55_000),
+        },
+      );
+    } catch (e) {
+      console.error("[asistente] no se pudo conectar con Gemini:", e);
+      return text("El asistente no está disponible ahora mismo. Inténtalo en unos minutos.", 502);
+    }
+    if (upstream.ok) break;
+    const detail = (await upstream.text().catch(() => "")).slice(0, 500);
+    console.error(`[asistente] Gemini (${model}) respondió`, upstream.status, detail);
+    if (!isModelNotFound(upstream.status, detail)) break;
   }
-  if (!upstream.ok || !upstream.body) {
-    console.error("[asistente] Gemini respondió", upstream.status, (await upstream.text().catch(() => "")).slice(0, 500));
+  if (!upstream || !upstream.ok || !upstream.body) {
+    if (upstream?.status === 429) {
+      return text("El asistente está muy solicitado ahora mismo. Inténtalo dentro de un minuto.", 503);
+    }
     return text("El asistente no está disponible ahora mismo. Inténtalo en unos minutos.", 502);
   }
 
