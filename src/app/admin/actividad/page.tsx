@@ -6,7 +6,7 @@ const types = [
   { key: undefined, label: "Todo" },
   { key: "course", label: "Cursos" },
   { key: "lesson", label: "Lecciones" },
-  { key: "quiz", label: "Quizzes" },
+  { key: "quiz", label: "Tests" },
   { key: "user", label: "Usuarios" },
   { key: "teacher", label: "Profesores" },
   { key: "enrollment", label: "Accesos" },

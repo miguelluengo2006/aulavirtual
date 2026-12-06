@@ -78,15 +78,19 @@ async function Editor({
 
       {tab === "temario" && (
         <>
-          {course.importNotes.length > 0 && (
-            <div className="rounded-xl border border-[#bfd2f8] bg-[#f5f8ff] px-5 py-4 text-sm">
-              <p className="font-medium">Notas de la importación con Claude Code</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5 a-muted">
-                {course.importNotes.map((n, i) => <li key={i}>{n}</li>)}
-              </ul>
-            </div>
-          )}
-          <p className="text-sm a-muted">Arrastra módulos y lecciones para ordenarlos. Los cambios de orden se guardan solos.</p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <p className="text-sm a-muted">Arrastra módulos y lecciones para ordenarlos. Los cambios de orden se guardan solos.</p>
+            {course.importNotes.length > 0 && (
+              <details className="group w-full rounded-xl border border-[#e1e7f0] bg-white text-sm sm:w-auto sm:max-w-xl">
+                <summary className="cursor-pointer list-none px-4 py-2 a-muted hover:text-[#0f1b33] [&::-webkit-details-marker]:hidden">
+                  Notas de la importación ({course.importNotes.length})
+                </summary>
+                <ul className="list-disc space-y-1 border-t border-[#e1e7f0] py-3 pl-8 pr-4 a-muted">
+                  {course.importNotes.map((n, i) => <li key={i}>{n}</li>)}
+                </ul>
+              </details>
+            )}
+          </div>
           <ContentEditor
             courseId={course.id}
             courseSlug={course.slug}

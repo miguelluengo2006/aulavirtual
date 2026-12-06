@@ -58,6 +58,7 @@ export function ContentEditor({ courseId, courseSlug, modules }: { courseId: str
             module={m}
             index={mi}
             handle={handle}
+            defaultOpen={mi === 0 || mods.length === 1}
             allModules={allModules}
             onLocalReorder={(lessons) => setMods((ms) => ms.map((x) => (x.id === m.id ? { ...x, lessons } : x)))}
           />
@@ -85,6 +86,7 @@ function ModuleBlock({
   module: m,
   index,
   handle,
+  defaultOpen,
   allModules,
   onLocalReorder,
 }: {
@@ -93,6 +95,7 @@ function ModuleBlock({
   module: Module;
   index: number;
   handle: React.ButtonHTMLAttributes<HTMLButtonElement>;
+  defaultOpen: boolean;
   allModules: { id: string; title: string }[];
   onLocalReorder: (lessons: Lesson[]) => void;
 }) {
@@ -100,6 +103,10 @@ function ModuleBlock({
   const [title, setTitle] = useState(m.title);
   const [seenTitle, setSeenTitle] = useState(m.title);
   const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+  const seconds = m.lessons.reduce((t, l) => t + (l.durationSeconds ?? 0), 0);
+  const noVideo = m.lessons.filter((l) => l.videoKey === "TODO").length;
+  const noTest = m.lessons.filter((l) => l.questionCount === 0).length;
   if (seenTitle !== m.title) {
     setSeenTitle(m.title);
     setTitle(m.title);
@@ -129,7 +136,23 @@ function ModuleBlock({
             }}
           />
         </form>
-        <span className="text-xs a-subtle">{m.lessons.length} lección{m.lessons.length === 1 ? "" : "es"}</span>
+        <span className="flex flex-wrap items-center gap-1.5 text-xs a-subtle">
+          <span>
+            {m.lessons.length} lección{m.lessons.length === 1 ? "" : "es"}
+            {seconds > 0 && ` · ${Math.round(seconds / 60)} min`}
+          </span>
+          {noVideo > 0 && <span className="a-chip a-chip-amber">{noVideo} sin vídeo</span>}
+          {noTest > 0 && <span className="a-chip">{noTest} sin test</span>}
+        </span>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={`mod-body-${m.id}`}
+          onClick={() => setOpen((o) => !o)}
+          className="a-btn a-btn-ghost a-btn-sm"
+        >
+          {open ? "Ocultar" : "Ver lecciones"}
+        </button>
         {m.lessons.length === 0 && (
           <ConfirmButton
             label="Quitar"
@@ -143,18 +166,20 @@ function ModuleBlock({
         )}
       </div>
 
-      <div className="space-y-2 p-3">
+      <div id={`mod-body-${m.id}`} hidden={!open} className="space-y-2 p-3">
         {m.lessons.length === 0 && !adding && <p className="px-2 py-1 text-sm a-muted">Este módulo aún no tiene lecciones.</p>}
         <SortableList
           items={m.lessons}
           label={`lecciones de ${m.title}`}
-          className="space-y-2"
+          className="divide-y divide-[#eef2f7] rounded-xl border border-[#e1e7f0] bg-white empty:hidden"
           onReorder={(next) => {
             onLocalReorder(next);
             run(() => reorderLessons({ moduleId: m.id, ids: next.map((l) => l.id) }), "Orden guardado.");
           }}
         >
-          {(l, h) => <LessonRow courseId={courseId} courseSlug={courseSlug} lesson={l} moduleId={m.id} handle={h} allModules={allModules} />}
+          {(l, h, li) => (
+            <LessonRow courseId={courseId} courseSlug={courseSlug} lesson={l} number={`${index + 1}.${li + 1}`} moduleId={m.id} handle={h} allModules={allModules} />
+          )}
         </SortableList>
         {adding ? (
           <LessonForm courseSlug={courseSlug} moduleId={m.id} allModules={allModules} onDone={() => setAdding(false)} />
@@ -172,6 +197,7 @@ function LessonRow({
   courseId,
   courseSlug,
   lesson: l,
+  number,
   moduleId,
   handle,
   allModules,
@@ -179,54 +205,44 @@ function LessonRow({
   courseId: string;
   courseSlug: string;
   lesson: Lesson;
+  number: string;
   moduleId: string;
   handle: React.ButtonHTMLAttributes<HTMLButtonElement>;
   allModules: { id: string; title: string }[];
 }) {
-  const { run } = useAdminAction();
   const [editing, setEditing] = useState(false);
 
   if (editing) {
-    return <LessonForm courseSlug={courseSlug} moduleId={moduleId} lesson={l} allModules={allModules} onDone={() => setEditing(false)} />;
+    return (
+      <div className="p-2">
+        <LessonForm courseSlug={courseSlug} moduleId={moduleId} lesson={l} allModules={allModules} onDone={() => setEditing(false)} />
+      </div>
+    );
   }
 
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-xl border border-[#e1e7f0] bg-white px-2 py-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 py-2.5 sm:flex-nowrap">
       <DragHandle label={`Mover la lección ${l.title}`} {...handle} />
-      <div className="min-w-0">
+      <span className="w-8 shrink-0 text-xs tabular-nums a-subtle">{number}</span>
+      <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{l.title}</p>
-        <div className="mt-1 flex flex-wrap gap-1.5">
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs a-subtle">
           {l.videoKey === "TODO" ? (
             <span className="a-chip a-chip-amber">Falta el vídeo</span>
           ) : (
-            <span className="a-chip">{l.durationSeconds ? formatDuration(l.durationSeconds) : "Vídeo"}</span>
+            <span>{l.durationSeconds ? formatDuration(l.durationSeconds) : "Vídeo"}</span>
           )}
-          {l.questionCount > 0 ? <span className="a-chip a-chip-teal">Quiz de {l.questionCount}</span> : <span className="a-chip">Sin quiz</span>}
-        </div>
+          <span aria-hidden>·</span>
+          {l.questionCount > 0 ? <span>Test de {l.questionCount} preguntas</span> : <span className="text-amber-700">Sin test</span>}
+        </p>
       </div>
-      <div className="col-start-2 flex flex-wrap items-center gap-1 sm:col-start-auto">
-        <button type="button" className="a-btn a-btn-ghost a-btn-sm" onClick={() => setEditing(true)}>Editar</button>
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <button type="button" className="a-btn a-btn-ghost a-btn-sm" onClick={() => setEditing(true)}>
+          Editar
+        </button>
         <Link href={`/admin/cursos/${courseId}/lecciones/${l.id}`} className="a-btn a-btn-ghost a-btn-sm">
-          {l.questionCount > 0 ? "Quiz" : "Añadir quiz"}
+          {l.questionCount > 0 ? "Test" : "Crear test"}
         </Link>
-        <ConfirmButton
-          label="Eliminar"
-          className="a-btn a-btn-danger-soft a-btn-sm"
-          title={`¿Eliminar la lección "${l.title}"?`}
-          description={
-            <>
-              <p>Se borran la lección, su quiz y los intentos. El vídeo de R2 no se toca.</p>
-              {l.progressCount > 0 && (
-                <p className="text-amber-700">
-                  {l.progressCount === 1 ? "Un alumno tiene" : `${l.progressCount} alumnos tienen`} progreso en esta lección y lo perderán.
-                </p>
-              )}
-            </>
-          }
-          confirmLabel="Eliminar lección"
-          danger
-          onConfirm={() => run(() => deleteLesson({ id: l.id, confirm: true }), "Lección eliminada.")}
-        />
       </div>
     </div>
   );
@@ -298,9 +314,29 @@ function LessonForm({
         <span className="a-label">Descripción (opcional)</span>
         <textarea className="a-input min-h-20" maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
-      <div className="flex gap-2 sm:col-span-2">
+      <div className="flex flex-wrap gap-2 sm:col-span-2">
         <button disabled={pending} className="a-btn a-btn-primary">{pending ? "Guardando…" : lesson ? "Guardar lección" : "Añadir lección"}</button>
         <button type="button" className="a-btn a-btn-secondary" onClick={onDone}>Cancelar</button>
+        {lesson && (
+          <ConfirmButton
+            label="Eliminar lección"
+            className="a-btn a-btn-danger-soft ml-auto"
+            title={`¿Eliminar la lección "${lesson.title}"?`}
+            description={
+              <>
+                <p>Se borran la lección, su test y los intentos. El vídeo de R2 no se toca.</p>
+                {lesson.progressCount > 0 && (
+                  <p className="text-amber-700">
+                    {lesson.progressCount === 1 ? "Un alumno tiene" : `${lesson.progressCount} alumnos tienen`} progreso en esta lección y lo perderán.
+                  </p>
+                )}
+              </>
+            }
+            confirmLabel="Eliminar lección"
+            danger
+            onConfirm={() => run(() => deleteLesson({ id: lesson.id, confirm: true }), "Lección eliminada.")}
+          />
+        )}
       </div>
     </form>
   );

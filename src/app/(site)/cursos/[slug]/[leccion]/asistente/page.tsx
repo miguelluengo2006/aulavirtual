@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { CourseAssistant } from "@/components/classroom/course-assistant";
-import { LessonFrame } from "@/components/classroom/lesson-frame";
-import { loadLesson } from "@/lib/lesson-page";
+import { LessonActions, LessonFrame } from "@/components/classroom/lesson-frame";
+import { lessonUrl, loadLesson } from "@/lib/lesson-page";
 
 export default function LessonAssistantPage({ params }: PageProps<"/cursos/[slug]/[leccion]/asistente">) {
   return (
@@ -18,6 +18,7 @@ async function LessonAssistant({ params }: { params: Promise<{ slug: string; lec
   return (
     <LessonFrame ctx={ctx} tab="asistente">
       <CourseAssistant lessonId={ctx.lesson.id} enabled={Boolean(process.env.GEMINI_API_KEY)} />
+      <LessonActions ctx={ctx} secondary={{ href: lessonUrl(ctx.course.slug, ctx.lesson.externalId), label: "Volver al vídeo" }} />
     </LessonFrame>
   );
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { NewThreadForm } from "@/components/community/forms";
+import { Avatar } from "@/components/community/message";
 import { getCommunityRole, listThreads } from "@/lib/community";
 import { getCourseOutline } from "@/lib/course-data";
 import { formatDateTime, plural } from "@/lib/format";
@@ -29,62 +30,76 @@ async function Forum({ params }: { params: Promise<{ slug: string }> }) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
-      <header className="space-y-2">
+      <header className="space-y-4">
         <Link href={`/cursos/${slug}`} className="text-sm text-muted hover:text-white">
           {course.title}
         </Link>
-        <h1 className="text-4xl">Foro del curso</h1>
-        <p className="text-muted">
-          Pregunta, comparte lo que estás haciendo y ayuda a tus compañeros. Los profesores del curso responden aquí. Para
-          dudas de un vídeo concreto, usa también el apartado «Dudas» de cada lección.
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-3xl sm:text-4xl">Foro del curso</h1>
+            <p className="max-w-2xl text-muted">
+              Comparte lo que estás haciendo y ayuda a tus compañeros. Los profesores también responden aquí.
+            </p>
+          </div>
+        </div>
       </header>
+
+      {/* El formulario solo se abre cuando se quiere escribir. */}
+      <details className="group" open={threads.length === 0}>
+        <summary className="btn btn-primary cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+          <span className="group-open:hidden">Abrir un tema</span>
+          <span className="hidden group-open:inline">Cerrar el formulario</span>
+        </summary>
+        <div className="glass mt-4 space-y-4 p-5 sm:p-8">
+          <h2 className="text-xl">Nuevo tema</h2>
+          <NewThreadForm courseId={course.id} slug={slug} />
+        </div>
+      </details>
 
       <section aria-labelledby="temas" className="space-y-3">
         <h2 id="temas" className="sr-only">
           Temas
         </h2>
         {threads.length === 0 ? (
-          <div className="glass p-8 text-center text-muted">
-            Todavía no hay temas. Abre el primero con el formulario de abajo.
-          </div>
+          <p className="glass p-8 text-center text-muted">Todavía no hay temas. Abre el primero con el formulario de arriba.</p>
         ) : (
-          <ul className="glass divide-y divide-white/8 overflow-hidden p-2">
-            {threads.map((t) => (
-              <li key={t.id}>
-                <Link
-                  href={`/cursos/${slug}/foro/${t.id}`}
-                  className="flex flex-col gap-1.5 rounded-2xl px-4 py-3 hover:bg-white/5 sm:flex-row sm:items-center sm:gap-4"
-                >
-                  <span className="min-w-0 flex-1 space-y-1">
-                    {(t.pinned || t.locked) && (
-                      <span className="flex flex-wrap gap-1.5">
-                        {t.pinned && <span className="chip chip-accent">Fijado</span>}
-                        {t.locked && <span className="chip">Cerrado</span>}
+          <div className="glass overflow-hidden">
+            <div className="hidden grid-cols-[minmax(0,1fr)_7rem_10rem] gap-4 border-b border-white/10 px-6 py-3 text-xs font-medium text-subtle sm:grid">
+              <span>Tema</span>
+              <span className="text-center">Respuestas</span>
+              <span className="text-right">Última actividad</span>
+            </div>
+            <ul className="divide-y divide-white/8">
+              {threads.map((t) => (
+                <li key={t.id}>
+                  <Link
+                    href={`/cursos/${slug}/foro/${t.id}`}
+                    className="grid gap-2 px-5 py-4 transition-colors hover:bg-white/5 sm:grid-cols-[minmax(0,1fr)_7rem_10rem] sm:items-center sm:gap-4 sm:px-6"
+                  >
+                    <span className="flex min-w-0 items-start gap-3">
+                      <Avatar name={t.author} />
+                      <span className="min-w-0 space-y-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          {t.pinned && <span className="chip chip-accent">Fijado</span>}
+                          {t.locked && <span className="chip">Cerrado</span>}
+                          <span className="font-medium">{t.title}</span>
+                        </span>
+                        <span className="block text-xs text-subtle">
+                          {t.author} · {formatDateTime(t.createdAt)}
+                        </span>
                       </span>
-                    )}
-                    <span className="block font-medium">{t.title}</span>
-                    <span className="block text-xs text-subtle">
-                      {t.author} · {formatDateTime(t.createdAt)}
                     </span>
-                  </span>
-                  <span className="shrink-0 text-xs text-subtle sm:text-right">
-                    {plural(t.replies, "respuesta", "respuestas")}
-                    <span className="sm:hidden"> · </span>
-                    <span className="sm:block">Última: {formatDateTime(t.lastActivity)}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <span className="pl-11 text-xs text-muted sm:pl-0 sm:text-center sm:text-sm">
+                      <span className="sm:hidden">{plural(t.replies, "respuesta", "respuestas")}</span>
+                      <span className="hidden tabular-nums sm:inline">{t.replies}</span>
+                    </span>
+                    <span className="hidden text-right text-xs text-subtle sm:block">{formatDateTime(t.lastActivity)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
-      </section>
-
-      <section aria-labelledby="nuevo" className="glass space-y-4 p-5 sm:p-8">
-        <h2 id="nuevo" className="text-2xl">
-          Abrir un tema
-        </h2>
-        <NewThreadForm courseId={course.id} slug={slug} />
       </section>
     </div>
   );

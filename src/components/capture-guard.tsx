@@ -107,11 +107,11 @@ export function CaptureGuard({ watermark, children }: Props) {
         aria-hidden
         className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
       >
-        <div className="absolute -inset-1/4 grid -rotate-[20deg] grid-cols-3 content-around gap-y-24 opacity-[0.07] sm:grid-cols-4">
+        <div className="absolute -inset-1/4 grid -rotate-[20deg] grid-cols-3 content-around gap-y-28 opacity-[0.05] sm:grid-cols-4">
           {Array.from({ length: 48 }, (_, i) => (
             <span
               key={i}
-              className="whitespace-nowrap text-center text-sm font-medium text-white"
+              className="whitespace-nowrap text-center text-xs font-medium text-white"
             >
               {watermark}
             </span>

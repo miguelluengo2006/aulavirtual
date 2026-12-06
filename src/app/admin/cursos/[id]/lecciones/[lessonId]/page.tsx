@@ -21,7 +21,7 @@ async function Quiz({ params }: { params: Promise<{ id: string; lessonId: string
     <div className="space-y-6">
       <PageHeader
         back={{ href: `/admin/cursos/${course.id}`, label: `Volver a ${course.title}` }}
-        title={`Quiz: ${lesson.title}`}
+        title={`Test: ${lesson.title}`}
         description="Preguntas clave que el alumno responde al terminar el vídeo. Cada pregunta necesita una sola respuesta correcta y una explicación."
       />
       <QuizEditor

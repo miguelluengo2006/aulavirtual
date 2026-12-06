@@ -20,28 +20,24 @@ export async function LessonDoubts({
   const doubts = await listLessonQuestions(lessonId);
   const open = doubts.filter((d) => d.status === "open").length;
 
+  // Va dentro del apartado «Dudas» de la lección (SectionTabs): sin tarjeta propia.
   return (
-    <section id="dudas" aria-labelledby="dudas-titulo" className="glass scroll-mt-24 space-y-6 p-5 sm:p-8">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h2 id="dudas-titulo" className="text-2xl">
-            Dudas sobre esta lección
-          </h2>
-          <p className="text-sm text-muted">
-            Pregunta lo que no te haya quedado claro del vídeo: te responde el profesor del curso. Para temas más
-            generales, usa el{" "}
-            <a href={forumUrl} className="link">
-              foro del curso
-            </a>
-            .
-          </p>
-        </div>
+    <section aria-label="Dudas sobre esta lección" className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted">
+          Pregunta lo que no te haya quedado claro del vídeo y te responde el profesor del curso. Para temas más generales,
+          usa el{" "}
+          <a href={forumUrl} className="link">
+            foro del curso
+          </a>
+          .
+        </p>
         {doubts.length > 0 && (
           <span className={`chip ${open ? "chip-warning" : "chip-accent"}`}>
             {open ? plural(open, "pendiente", "pendientes") : "Todas respondidas"}
           </span>
         )}
-      </header>
+      </div>
 
       <AskDoubtForm lessonId={lessonId} />
 

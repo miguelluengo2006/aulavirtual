@@ -23,7 +23,7 @@ const saveQuizImpl = adminAction({
       if (existing) await tx.delete(quizzes).where(eq(quizzes.id, existing.id));
       return {
         data: undefined,
-        audit: { action: "quiz.delete", targetType: "quiz", targetId: lessonId, summary: `Quitó el quiz de "${lesson.title}"` },
+        audit: { action: "quiz.delete", targetType: "quiz", targetId: lessonId, summary: `Quitó el test de "${lesson.title}"` },
       };
     }
 
@@ -73,7 +73,7 @@ const saveQuizImpl = adminAction({
         action: "quiz.save",
         targetType: "quiz",
         targetId: lessonId,
-        summary: `Guardó el quiz de "${lesson.title}" (${qs.length} pregunta${qs.length === 1 ? "" : "s"})`,
+        summary: `Guardó el test de "${lesson.title}" (${qs.length} pregunta${qs.length === 1 ? "" : "s"})`,
       },
     };
   },

@@ -57,7 +57,7 @@ export function QuizEditor({
             options: q.options.map((o) => ({ id: o.id, text: o.text, isCorrect: o.isCorrect })),
           })),
         }),
-      questions.length ? "Quiz guardado." : "Quiz eliminado de la lección.",
+      questions.length ? "Test guardado." : "Test eliminado de la lección.",
     );
     if (ok) setDirty(false);
   }
@@ -155,7 +155,7 @@ export function QuizEditor({
             </button>
           )}
           <button type="button" disabled={pending || !dirty} className="a-btn a-btn-primary a-btn-sm" onClick={onSave}>
-            {pending ? "Guardando…" : "Guardar quiz"}
+            {pending ? "Guardando…" : "Guardar test"}
           </button>
         </div>
       </div>

@@ -12,16 +12,12 @@ export function LessonResources({
   moduleTitle?: string;
 }) {
   if (lesson.length === 0 && module.length === 0) return null;
+  // Va dentro del apartado «Recursos» de la lección (SectionTabs): sin tarjeta propia.
   return (
-    <section id="recursos" aria-labelledby="recursos-titulo" className="glass scroll-mt-24 space-y-5 p-5 sm:p-8">
-      <div className="space-y-1">
-        <h2 id="recursos-titulo" className="text-2xl">
-          Recursos
-        </h2>
-        <p className="text-sm text-muted">Material de apoyo para trabajar lo que se explica en el vídeo.</p>
-      </div>
+    <section aria-label="Recursos" className="space-y-6">
+      <p className="text-sm text-muted">Material de apoyo para trabajar lo que se explica en el vídeo.</p>
       {lesson.length > 0 && <Group title={module.length > 0 ? "De esta lección" : undefined} items={lesson} />}
-      {module.length > 0 && <Group title={`De todo el módulo${moduleTitle ? `: ${moduleTitle}` : ""}`} items={module} />}
+      {module.length > 0 && <Group title={`De todo el módulo: ${moduleTitle ?? ""}`.replace(/: $/, "")} items={module} />}
     </section>
   );
 }

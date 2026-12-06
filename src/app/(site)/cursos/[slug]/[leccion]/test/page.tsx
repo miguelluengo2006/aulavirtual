@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { LessonFrame } from "@/components/classroom/lesson-frame";
+import { LessonActions, LessonFrame } from "@/components/classroom/lesson-frame";
 import { LessonQuiz } from "@/components/lesson-quiz";
 import { getLastAttempt, getQuizForStudent } from "@/lib/course-data";
 import { lessonUrl, loadLesson } from "@/lib/lesson-page";
@@ -36,6 +36,7 @@ async function LessonTest({ params }: { params: Promise<{ slug: string; leccion:
         </p>
       )}
       <LessonQuiz quiz={quiz} lastAttempt={lastAttempt} />
+      <LessonActions ctx={ctx} secondary={{ href: lessonUrl(ctx.course.slug, ctx.lesson.externalId), label: "Volver al vídeo" }} />
     </LessonFrame>
   );
 }

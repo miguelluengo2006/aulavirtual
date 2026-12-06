@@ -6,49 +6,49 @@ import { assistantUrl, lessonUrl, testUrl, type LessonContext } from "@/lib/less
 type Tab = "video" | "test" | "asistente";
 
 /**
- * Marco del aula: cabecera de la lección, pestañas (Vídeo / Test / Foro),
- * navegación entre lecciones e índice del curso. El vídeo y el test van en
- * páginas distintas; esto es lo que comparten.
+ * Marco del aula: cabecera de la lección, pestañas (Vídeo / Test / Asistente / Foro)
+ * e índice del curso. El vídeo, el test y el asistente van en páginas distintas;
+ * esto es lo que comparten. Cada página pone abajo sus botones (LessonActions).
  */
 export function LessonFrame({ ctx, tab, children }: { ctx: LessonContext; tab: Tab; children: React.ReactNode }) {
-  const { course, lesson, currentModule: module, moduleIndex, index, all, progress, prev, next } = ctx;
+  const { lesson, currentModule: module, moduleIndex, index, all, progress } = ctx;
   const completed = progress.get(lesson.id)?.completed;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start xl:gap-10">
       <CaptureGuard watermark={ctx.watermark}>
         <div className="min-w-0 space-y-6">
-          <header className="space-y-5">
-            <nav aria-label="Ruta" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              <Link href={`/cursos/${course.slug}`} className="hover:text-white">
-                {course.title}
-              </Link>
+          <header className="space-y-4">
+            <div className="space-y-1.5">
               {module && (
-                <>
-                  <span aria-hidden className="text-subtle">/</span>
-                  <span>
-                    Módulo {moduleIndex + 1} · {module.title}
-                  </span>
-                </>
+                <p className="text-sm font-medium text-accent">
+                  Módulo {moduleIndex + 1} · {module.title}
+                </p>
               )}
-            </nav>
-            <div className="space-y-2">
-              <h1 className="text-3xl sm:text-4xl">{lesson.title}</h1>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-subtle">
+              <h1 className="text-2xl sm:text-3xl">{lesson.title}</h1>
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-subtle">
                 <span>
                   Lección {index + 1} de {all.length}
                 </span>
-                {lesson.durationSeconds ? <span>{formatDuration(lesson.durationSeconds)} de vídeo</span> : null}
-                {completed && <span className="chip chip-accent">Vídeo visto</span>}
+                {lesson.durationSeconds ? (
+                  <>
+                    <span aria-hidden>·</span>
+                    <span>{formatDuration(lesson.durationSeconds)}</span>
+                  </>
+                ) : null}
+                {completed && (
+                  <>
+                    <span aria-hidden>·</span>
+                    <span className="text-accent">Vídeo visto</span>
+                  </>
+                )}
               </p>
             </div>
-            <LessonTabs ctx={ctx} active={tab} />
             <CourseIndex ctx={ctx} variant="compact" />
+            <LessonTabs ctx={ctx} active={tab} />
           </header>
 
           {children}
-
-          <Pager slug={course.slug} prev={prev} next={next} />
         </div>
       </CaptureGuard>
 
@@ -60,27 +60,23 @@ export function LessonFrame({ ctx, tab, children }: { ctx: LessonContext; tab: T
 function LessonTabs({ ctx, active }: { ctx: LessonContext; active: Tab }) {
   const { course, lesson, quizResults } = ctx;
   const quiz = lesson.quiz;
-  const result = quiz ? quizResults.get(quiz.id) : undefined;
+  const testDone = quiz ? quizResults.has(quiz.id) : false;
   const hasTest = Boolean(quiz && quiz.questions.length > 0);
-  // En móvil hay hasta 4 pestañas: sin iconos y más juntas.
-  const tabClass = (on: boolean) =>
-    `flex items-center justify-center gap-2 rounded-full px-2 py-2 text-sm font-medium transition-colors sm:px-4 [&>svg]:hidden sm:[&>svg]:block ${
-      on ? "bg-white text-navy" : "text-muted hover:bg-white/8 hover:text-white"
+  const tab = (on: boolean) =>
+    `-mb-px flex shrink-0 items-center gap-2 border-b-2 px-1 pb-3 text-sm font-medium transition-colors ${
+      on ? "border-accent text-white" : "border-transparent text-muted hover:text-white"
     }`;
   return (
-    <nav
-      aria-label="Partes de la lección"
-      className={`glass grid w-full gap-1 !rounded-full p-1 sm:inline-flex sm:w-auto ${hasTest ? "grid-cols-4" : "grid-cols-3"}`}
-    >
-      <Link href={lessonUrl(course.slug, lesson.externalId)} aria-current={active === "video" ? "page" : undefined} className={tabClass(active === "video")}>
-        <PlayIcon /> Vídeo
+    <nav aria-label="Partes de la lección" className="flex gap-5 overflow-x-auto border-b border-white/10 sm:gap-7">
+      <Link href={lessonUrl(course.slug, lesson.externalId)} aria-current={active === "video" ? "page" : undefined} className={tab(active === "video")}>
+        Vídeo
       </Link>
       {hasTest && (
-        <Link href={testUrl(course.slug, lesson.externalId)} aria-current={active === "test" ? "page" : undefined} className={tabClass(active === "test")}>
-          <CheckIcon /> Test
-          {result && (
-            <span className={`hidden rounded-full px-2 py-0.5 text-xs sm:inline ${active === "test" ? "bg-navy/10" : "bg-accent/15 text-accent"}`}>
-              Hecho
+        <Link href={testUrl(course.slug, lesson.externalId)} aria-current={active === "test" ? "page" : undefined} className={tab(active === "test")}>
+          Test
+          {testDone && (
+            <span aria-label="hecho" className="grid size-4 place-items-center rounded-full bg-accent text-[9px] text-navy">
+              ✓
             </span>
           )}
         </Link>
@@ -88,49 +84,54 @@ function LessonTabs({ ctx, active }: { ctx: LessonContext; active: Tab }) {
       <Link
         href={assistantUrl(course.slug, lesson.externalId)}
         aria-current={active === "asistente" ? "page" : undefined}
-        className={tabClass(active === "asistente")}
+        className={tab(active === "asistente")}
       >
-        <SparkIcon /> Asistente
+        Asistente
       </Link>
-      <Link href={`/cursos/${course.slug}/foro`} className={tabClass(false)}>
-        <ChatIcon />
-        <span>
-          Foro<span className="hidden sm:inline"> del curso</span>
-        </span>
+      <Link href={`/cursos/${course.slug}/foro`} className={tab(false)}>
+        Foro
       </Link>
     </nav>
   );
 }
 
-function Pager({
-  slug,
-  prev,
-  next,
+/**
+ * Botones para avanzar, en un único sitio: lección anterior a la izquierda y, a la
+ * derecha, la acción secundaria de la página (si la hay) y la siguiente lección.
+ */
+export function LessonActions({
+  ctx,
+  secondary,
 }: {
-  slug: string;
-  prev: { externalId: string; title: string } | null;
-  next: { externalId: string; title: string } | null;
+  ctx: LessonContext;
+  secondary?: { href: string; label: string };
 }) {
-  if (!prev && !next) return null;
+  const { course, prev, next } = ctx;
   return (
-    <nav aria-label="Otras lecciones" className="grid gap-3 sm:grid-cols-2">
+    <nav aria-label="Avanzar" className="flex flex-wrap items-center justify-between gap-3">
       {prev ? (
-        <Link href={lessonUrl(slug, prev.externalId)} className="glass group space-y-1 p-5 transition-colors hover:border-white/25">
-          <span className="text-xs text-subtle">Lección anterior</span>
-          <span className="line-clamp-2 block font-medium group-hover:text-white">{prev.title}</span>
+        <Link href={lessonUrl(course.slug, prev.externalId)} className="btn btn-ghost btn-sm" title={prev.title}>
+          Lección anterior
         </Link>
       ) : (
-        <span className="hidden sm:block" />
+        <span />
       )}
-      {next && (
-        <Link
-          href={lessonUrl(slug, next.externalId)}
-          className="glass glass-strong group space-y-1 p-5 text-right transition-colors hover:border-white/25"
-        >
-          <span className="text-xs text-accent">Siguiente lección</span>
-          <span className="line-clamp-2 block font-medium">{next.title}</span>
-        </Link>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {secondary && (
+          <Link href={secondary.href} className="btn btn-ghost btn-sm">
+            {secondary.label}
+          </Link>
+        )}
+        {next ? (
+          <Link href={lessonUrl(course.slug, next.externalId)} className="btn btn-primary btn-sm" title={next.title}>
+            Siguiente lección
+          </Link>
+        ) : (
+          <Link href={`/cursos/${course.slug}`} className="btn btn-primary btn-sm">
+            Volver al curso
+          </Link>
+        )}
+      </div>
     </nav>
   );
 }
@@ -255,46 +256,5 @@ function ModuleList({ ctx }: { ctx: LessonContext }) {
           );
         })}
       </div>
-  );
-}
-
-function PlayIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 20 20" className="size-4">
-      <path d="M7 5.5v9l7-4.5-7-4.5z" fill="currentColor" />
-    </svg>
-  );
-}
-function CheckIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 20 20" className="size-4">
-      <path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-function SparkIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 20 20" className="size-4">
-      <path
-        d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6L10 3z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-function ChatIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 20 20" className="size-4">
-      <path
-        d="M4 5.5A1.5 1.5 0 015.5 4h9A1.5 1.5 0 0116 5.5v6a1.5 1.5 0 01-1.5 1.5H9l-3.5 3v-3h0A1.5 1.5 0 014 11.5v-6z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
