@@ -13,7 +13,7 @@ export function LessonResources({
 }) {
   if (lesson.length === 0 && module.length === 0) return null;
   return (
-    <section id="recursos" aria-labelledby="recursos-titulo" className="glass scroll-mt-24 space-y-5 p-6 sm:p-8">
+    <section id="recursos" aria-labelledby="recursos-titulo" className="glass scroll-mt-24 space-y-5 p-5 sm:p-8">
       <div className="space-y-1">
         <h2 id="recursos-titulo" className="text-2xl">
           Recursos
@@ -30,7 +30,7 @@ function Group({ title, items }: { title?: string; items: ResourceItem[] }) {
   return (
     <div className="space-y-2">
       {title && <h3 className="text-sm font-medium text-muted">{title}</h3>}
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
         {items.map((r) => {
           const isFile = r.kind === "file";
           return (
@@ -54,7 +54,16 @@ function Group({ title, items }: { title?: string; items: ResourceItem[] }) {
                     {isFile ? [resourceLabel(r), formatBytes(r.sizeBytes)].filter(Boolean).join(" · ") : `Enlace · ${resourceLabel(r)}`}
                   </span>
                 </span>
-                <span className="shrink-0 text-xs text-muted group-hover:text-white">{isFile ? "Descargar" : "Abrir"}</span>
+                <span className="shrink-0 text-xs text-muted group-hover:text-white">
+                  <span className="sr-only sm:not-sr-only">{isFile ? "Descargar" : "Abrir"}</span>
+                  <svg aria-hidden viewBox="0 0 20 20" className="size-4 sm:hidden">
+                    {isFile ? (
+                      <path d="M10 4v9m0 0l-3.5-3.5M10 13l3.5-3.5M5 16h10" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                    ) : (
+                      <path d="M8 5h7v7M15 5l-9 9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                    )}
+                  </svg>
+                </span>
               </a>
             </li>
           );

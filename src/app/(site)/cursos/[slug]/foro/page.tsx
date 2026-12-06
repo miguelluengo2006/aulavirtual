@@ -52,20 +52,26 @@ async function Forum({ params }: { params: Promise<{ slug: string }> }) {
           <ul className="glass divide-y divide-white/8 overflow-hidden p-2">
             {threads.map((t) => (
               <li key={t.id}>
-                <Link href={`/cursos/${slug}/foro/${t.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl px-4 py-3 hover:bg-white/5">
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      {t.pinned && <span className="chip chip-accent">Fijado</span>}
-                      {t.locked && <span className="chip">Cerrado</span>}
-                      <span className="font-medium">{t.title}</span>
-                    </span>
-                    <span className="mt-0.5 block text-xs text-subtle">
+                <Link
+                  href={`/cursos/${slug}/foro/${t.id}`}
+                  className="flex flex-col gap-1.5 rounded-2xl px-4 py-3 hover:bg-white/5 sm:flex-row sm:items-center sm:gap-4"
+                >
+                  <span className="min-w-0 flex-1 space-y-1">
+                    {(t.pinned || t.locked) && (
+                      <span className="flex flex-wrap gap-1.5">
+                        {t.pinned && <span className="chip chip-accent">Fijado</span>}
+                        {t.locked && <span className="chip">Cerrado</span>}
+                      </span>
+                    )}
+                    <span className="block font-medium">{t.title}</span>
+                    <span className="block text-xs text-subtle">
                       {t.author} · {formatDateTime(t.createdAt)}
                     </span>
                   </span>
-                  <span className="text-right text-xs text-subtle">
+                  <span className="shrink-0 text-xs text-subtle sm:text-right">
                     {plural(t.replies, "respuesta", "respuestas")}
-                    <span className="block">Última: {formatDateTime(t.lastActivity)}</span>
+                    <span className="sm:hidden"> · </span>
+                    <span className="sm:block">Última: {formatDateTime(t.lastActivity)}</span>
                   </span>
                 </Link>
               </li>
@@ -74,7 +80,7 @@ async function Forum({ params }: { params: Promise<{ slug: string }> }) {
         )}
       </section>
 
-      <section aria-labelledby="nuevo" className="glass space-y-4 p-6 sm:p-8">
+      <section aria-labelledby="nuevo" className="glass space-y-4 p-5 sm:p-8">
         <h2 id="nuevo" className="text-2xl">
           Abrir un tema
         </h2>

@@ -21,7 +21,7 @@ export async function LessonDoubts({
   const open = doubts.filter((d) => d.status === "open").length;
 
   return (
-    <section id="dudas" aria-labelledby="dudas-titulo" className="glass scroll-mt-24 space-y-6 p-6 sm:p-8">
+    <section id="dudas" aria-labelledby="dudas-titulo" className="glass scroll-mt-24 space-y-6 p-5 sm:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h2 id="dudas-titulo" className="text-2xl">

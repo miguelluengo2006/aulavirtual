@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { MobileNav } from "@/components/mobile-nav";
-import { UserMenu } from "@/components/user-menu";
+import { MobileNavForUser, UserMenu } from "@/components/user-menu";
 
 // Estructura de la web pública: cabecera, contenido y pie.
 // El panel de administración (/admin) tiene la suya propia.
@@ -24,7 +24,9 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               <Link href="/como-funciona" className="btn btn-sm text-muted hover:text-white">Cómo funciona</Link>
               <Link href="/sobre-nosotros" className="btn btn-sm text-muted hover:text-white">Sobre nosotros</Link>
             </nav>
-            <MobileNav />
+            <Suspense fallback={<MobileNav />}>
+              <MobileNavForUser />
+            </Suspense>
             {/* La sesión se lee en la petición: va detrás de Suspense. */}
             <Suspense fallback={<span className="pr-3 text-sm text-subtle">…</span>}>
               <UserMenu />

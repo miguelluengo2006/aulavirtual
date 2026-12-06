@@ -46,7 +46,7 @@ export function LessonQuiz({
   const morePool = quiz.poolSize > quiz.questions.length;
 
   return (
-    <section id="quiz" className="glass scroll-mt-24 space-y-6 p-6 sm:p-8">
+    <section id="quiz" className="glass scroll-mt-24 space-y-6 p-5 sm:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h2 className="text-2xl">Preguntas clave</h2>

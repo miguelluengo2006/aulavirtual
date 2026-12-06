@@ -1,6 +1,19 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
+import { MobileNav } from "./mobile-nav";
 import { SignOutButton } from "./sign-out-button";
+
+/** Menú móvil con el enlace al panel según el rol (va detrás de Suspense: lee la sesión). */
+export async function MobileNavForUser() {
+  const user = await getCurrentUser();
+  const extra =
+    user?.role === "teacher"
+      ? [{ href: "/profesor", label: "Panel del profesor" }]
+      : user?.role === "admin"
+        ? [{ href: "/admin", label: "Panel de administración" }]
+        : [];
+  return <MobileNav extra={extra} />;
+}
 
 export async function UserMenu() {
   const user = await getCurrentUser();
@@ -25,12 +38,12 @@ export async function UserMenu() {
         Mis cursos
       </Link>
       {user.role === "teacher" && (
-        <Link href="/profesor" className={item}>
+        <Link href="/profesor" className={`${item} hidden sm:inline-flex`}>
           Profesor
         </Link>
       )}
       {user.role === "admin" && (
-        <Link href="/admin" className={item}>
+        <Link href="/admin" className={`${item} hidden sm:inline-flex`}>
           Admin
         </Link>
       )}

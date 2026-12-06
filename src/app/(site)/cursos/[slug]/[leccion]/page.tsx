@@ -60,13 +60,10 @@ async function Lesson({ params }: { params: Promise<{ slug: string; leccion: str
         <a href="#dudas" className="chip hover:border-white/30">
           Dudas
         </a>
-        <a href="#indice" className="chip hover:border-white/30 lg:hidden">
-          Temario del curso
-        </a>
       </nav>
 
       {hasSummary && (
-        <section id="resumen" aria-labelledby="resumen-titulo" className="glass scroll-mt-24 space-y-4 p-6 sm:p-8">
+        <section id="resumen" aria-labelledby="resumen-titulo" className="glass scroll-mt-24 space-y-4 p-5 sm:p-8">
           <h2 id="resumen-titulo" className="text-2xl">
             Resumen del vídeo
           </h2>

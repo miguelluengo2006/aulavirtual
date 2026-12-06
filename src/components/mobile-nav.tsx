@@ -9,8 +9,14 @@ const links = [
   { href: "/sobre-nosotros", label: "Sobre nosotros" },
 ];
 
-/** Menú de la web pública en móvil. Se cierra al elegir una página. */
-export function MobileNav() {
+type NavLink = { href: string; label: string };
+
+/**
+ * Menú de la web pública en móvil. Se cierra al elegir una página.
+ * `extra`: enlaces según el rol (panel del profesor o de admin), que en móvil
+ * no caben en la barra de arriba.
+ */
+export function MobileNav({ extra = [] }: { extra?: NavLink[] }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const close = () => ref.current?.removeAttribute("open");
   return (
@@ -32,6 +38,12 @@ export function MobileNav() {
       >
         {links.map((l) => (
           <Link key={l.href} href={l.href} onClick={close} className="rounded-2xl px-4 py-2.5 hover:bg-white/10">
+            {l.label}
+          </Link>
+        ))}
+        {extra.length > 0 && <span aria-hidden className="mx-3 my-1 border-t border-white/10" />}
+        {extra.map((l) => (
+          <Link key={l.href} href={l.href} onClick={close} className="rounded-2xl px-4 py-2.5 font-medium hover:bg-white/10">
             {l.label}
           </Link>
         ))}

@@ -43,6 +43,7 @@ export function LessonFrame({ ctx, tab, children }: { ctx: LessonContext; tab: T
               </p>
             </div>
             <LessonTabs ctx={ctx} active={tab} />
+            <CourseIndex ctx={ctx} variant="compact" />
           </header>
 
           {children}
@@ -51,7 +52,7 @@ export function LessonFrame({ ctx, tab, children }: { ctx: LessonContext; tab: T
         </div>
       </CaptureGuard>
 
-      <CourseIndex ctx={ctx} />
+      <CourseIndex ctx={ctx} variant="aside" />
     </div>
   );
 }
@@ -84,7 +85,10 @@ function LessonTabs({ ctx, active }: { ctx: LessonContext; active: Tab }) {
         </Link>
       )}
       <Link href={`/cursos/${course.slug}/foro`} className={tabClass(false)}>
-        <ChatIcon /> Foro<span className="hidden sm:inline"> del curso</span>
+        <ChatIcon />
+        <span>
+          Foro<span className="hidden sm:inline"> del curso</span>
+        </span>
       </Link>
     </nav>
   );
@@ -123,17 +127,46 @@ function Pager({
   );
 }
 
-/** Índice del curso: módulos desplegables (abierto el actual), estado de cada lección, test y recursos. */
-function CourseIndex({ ctx }: { ctx: LessonContext }) {
-  const { course, lesson, moduleIndex, all, progress, quizResults, resourceCounts } = ctx;
+/**
+ * Índice del curso: módulos desplegables (abierto el actual), estado de cada lección, test y recursos.
+ * "aside": columna lateral en escritorio. "compact": en móvil y tablet, un desplegable bajo las
+ * pestañas (cerrado), para no tener que bajar hasta el final de la página para cambiar de lección.
+ */
+function CourseIndex({ ctx, variant }: { ctx: LessonContext; variant: "aside" | "compact" }) {
+  const { course, all, progress } = ctx;
   const done = all.filter((l) => progress.get(l.id)?.completed).length;
   const pct = all.length ? Math.round((done / all.length) * 100) : 0;
 
+  if (variant === "compact") {
+    return (
+      <details className="glass group/idx lg:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1 space-y-1.5">
+            <span className="flex justify-between gap-3 text-sm">
+              <span className="font-medium">Contenido del curso</span>
+              <span className="text-muted tabular-nums">
+                {done}/{all.length} vistas
+              </span>
+            </span>
+            <span className="progress-track block">
+              <span className="progress-bar block" style={{ width: `${pct}%` }} />
+            </span>
+          </span>
+          <svg aria-hidden viewBox="0 0 20 20" className="size-5 shrink-0 text-subtle transition-transform group-open/idx:rotate-180 motion-reduce:transition-none">
+            <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </summary>
+        <div className="max-h-[65vh] overflow-y-auto border-t border-white/10 p-2">
+          <ModuleList ctx={ctx} />
+        </div>
+      </details>
+    );
+  }
+
   return (
     <aside
-      id="indice"
       aria-label="Contenido del curso"
-      className="glass h-fit space-y-4 p-3 scroll-mt-24 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
+      className="glass hidden h-fit space-y-4 p-3 lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
     >
       <div className="space-y-2 px-3 pt-3">
         <Link href={`/cursos/${course.slug}`} className="line-clamp-2 font-medium hover:underline">
@@ -147,7 +180,14 @@ function CourseIndex({ ctx }: { ctx: LessonContext }) {
           <span className={pct === 100 ? "text-accent" : ""}>{pct} %</span>
         </p>
       </div>
+      <ModuleList ctx={ctx} />
+    </aside>
+  );
+}
 
+function ModuleList({ ctx }: { ctx: LessonContext }) {
+  const { course, lesson, moduleIndex, progress, quizResults, resourceCounts } = ctx;
+  return (
       <div className="space-y-1.5">
         {course.modules.map((m, mi) => {
           const mDone = m.lessons.filter((l) => progress.get(l.id)?.completed).length;
@@ -207,7 +247,6 @@ function CourseIndex({ ctx }: { ctx: LessonContext }) {
           );
         })}
       </div>
-    </aside>
   );
 }
 
