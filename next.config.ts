@@ -44,6 +44,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // El asistente era una página; ahora es el botón flotante de cada lección.
+  async redirects() {
+    return [{ source: "/cursos/:slug/:leccion/asistente", destination: "/cursos/:slug/:leccion", permanent: false }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
