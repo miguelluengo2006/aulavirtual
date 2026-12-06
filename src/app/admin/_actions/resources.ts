@@ -19,6 +19,7 @@ import {
 } from "@/lib/resource-rules";
 
 // Recursos de una lección o de un módulo: enlaces o archivos (en R2).
+// Los gestiona el admin y también los profesores de ESE curso (`courseStaff`).
 
 const parentSchema = z.object({ type: z.enum(["lesson", "module"]), id: idInput });
 type Parent = z.infer<typeof parentSchema>;
@@ -42,6 +43,15 @@ async function resolveParent(tx: Tx, p: Parent) {
   return { courseId: m.courseId, title: m.title, label: `el módulo "${m.title}"` };
 }
 
+/** Curso de un recurso ya existente (para comprobar que el profesor es de ese curso). */
+async function resourceCourse(tx: Tx, id: string) {
+  const r = await tx.query.resources.findFirst({ where: eq(resources.id, id), columns: { courseId: true } });
+  if (!r) throw new AdminError("El recurso no existe.");
+  return r.courseId;
+}
+const byParent = async ({ parent }: { parent: Parent }, tx: Tx) => (await resolveParent(tx, parent)).courseId;
+const byResource = ({ id }: { id: string }, tx: Tx) => resourceCourse(tx, id);
+
 const parentWhere = (p: Parent) => (p.type === "lesson" ? eq(resources.lessonId, p.id) : eq(resources.moduleId, p.id));
 
 async function nextPosition(tx: Tx, p: Parent) {
@@ -55,6 +65,7 @@ async function nextPosition(tx: Tx, p: Parent) {
 const addLinkSchema = z.object({ parent: parentSchema, title: resourceTitleSchema, url: resourceUrlSchema });
 const addLinkImpl = adminAction({
   schema: addLinkSchema,
+  courseStaff: byParent,
   run: async ({ parent, title, url }, { tx }) => {
     const p = await resolveParent(tx, parent);
     const position = await nextPosition(tx, parent);
@@ -90,6 +101,7 @@ const prepareSchema = z.object({
 });
 const prepareImpl = adminAction({
   schema: prepareSchema,
+  courseStaff: byParent,
   run: async ({ parent, fileName, contentType, size }, { tx }) => {
     if (!isAllowedResourceFile(fileName)) {
       throw new AdminError(`Ese tipo de archivo no se admite. Admitidos: ${RESOURCE_EXTENSIONS.join(", ")}.`);
@@ -116,6 +128,7 @@ const addFileSchema = z.object({
 });
 const addFileImpl = adminAction({
   schema: addFileSchema,
+  courseStaff: byParent,
   run: async ({ parent, title, key, fileName, contentType }, { tx }) => {
     const p = await resolveParent(tx, parent);
     if (!isResourceKeyOf(p.courseId, key) || !isAllowedResourceFile(key)) throw new AdminError("El archivo no es válido.");
@@ -156,6 +169,7 @@ export async function addFileResource(input: z.input<typeof addFileSchema>) {
 const renameSchema = z.object({ id: idInput, title: resourceTitleSchema });
 const renameImpl = adminAction({
   schema: renameSchema,
+  courseStaff: byResource,
   run: async ({ id, title }, { tx }) => {
     const r = await tx.query.resources.findFirst({ where: eq(resources.id, id) });
     if (!r) throw new AdminError("El recurso no existe.");
@@ -173,6 +187,7 @@ export async function renameResource(input: z.input<typeof renameSchema>) {
 const moveSchema = z.object({ id: idInput, direction: z.enum(["up", "down"]) });
 const moveImpl = adminAction({
   schema: moveSchema,
+  courseStaff: byResource,
   run: async ({ id, direction }, { tx }) => {
     const r = await tx.query.resources.findFirst({ where: eq(resources.id, id) });
     if (!r) throw new AdminError("El recurso no existe.");
@@ -197,6 +212,7 @@ export async function moveResource(input: z.input<typeof moveSchema>) {
 const deleteSchema = z.object({ id: idInput });
 const deleteImpl = adminAction({
   schema: deleteSchema,
+  courseStaff: byResource,
   run: async ({ id }, { tx }) => {
     const r = await tx.query.resources.findFirst({ where: eq(resources.id, id) });
     if (!r) throw new AdminError("El recurso no existe.");

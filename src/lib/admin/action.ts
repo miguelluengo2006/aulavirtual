@@ -1,16 +1,17 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/db";
-import { adminAuditLog, user } from "@/db/schema";
+import { adminAuditLog, courseTeachers, user } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { isSessionFresh } from "./rules";
 
 /**
  * Todas las acciones del panel pasan por aquí. Garantiza, en este orden:
  * 1. que hay sesión y que el usuario es admin AHORA (se lee el rol de la base de datos),
+ *    o, en las acciones con `courseStaff`, profesor asignado al curso afectado,
  * 2. que la sesión es reciente si la acción es delicada,
  * 3. que los datos son válidos (Zod),
  * 4. que el cambio y su registro de actividad se guardan juntos (una transacción),
@@ -26,7 +27,7 @@ export type ActionResult<T = undefined> =
 /** Error esperado, con un mensaje que se puede mostrar al admin. */
 export class AdminError extends Error {}
 
-export type Actor = { id: string; email: string; name: string };
+export type Actor = { id: string; email: string; name: string; role: "admin" | "teacher" };
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type AuditEntry = {
@@ -46,6 +47,12 @@ export function adminAction<S extends z.ZodType, T = undefined>(opts: {
   schema: S;
   /** Exige haber entrado en las últimas 12 horas (roles, borrados, sesiones). */
   sensitive?: boolean;
+  /**
+   * Abre la acción también a los profesores DEL CURSO afectado: devuelve el id del
+   * curso a partir de los datos. Se comprueba en la base de datos, dentro de la
+   * transacción, que el profesor está asignado a ese curso. Sin esto, solo admin.
+   */
+  courseStaff?: (input: z.infer<S>, tx: Tx) => Promise<string>;
   run: Handler<z.infer<S>, T>;
 }) {
   return async (raw: unknown): Promise<ActionResult<T>> => {
@@ -62,7 +69,8 @@ export function adminAction<S extends z.ZodType, T = undefined>(opts: {
         .from(user)
         .where(eq(user.id, session.user.id))
         .limit(1);
-      if (!row || row.role !== "admin" || row.banned) {
+      const allowed = row && !row.banned && (row.role === "admin" || (row.role === "teacher" && opts.courseStaff));
+      if (!row || !allowed) {
         console.warn(`[admin] acción rechazada: ${session.user.id} no es admin`);
         return { ok: false, error: "No tienes permiso para hacer esto." };
       }
@@ -80,10 +88,23 @@ export function adminAction<S extends z.ZodType, T = undefined>(opts: {
         return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos no válidos." };
       }
 
-      const actor: Actor = { id: session.user.id, email: row.email, name: row.name };
+      const actor: Actor = { id: session.user.id, email: row.email, name: row.name, role: row.role as Actor["role"] };
       const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
 
       const data = await db.transaction(async (tx) => {
+        if (actor.role === "teacher") {
+          // Profesor: solo en los cursos que tiene asignados (se lee de la base de datos).
+          const courseId = await opts.courseStaff!(parsed.data, tx);
+          const [own] = await tx
+            .select({ courseId: courseTeachers.courseId })
+            .from(courseTeachers)
+            .where(and(eq(courseTeachers.courseId, courseId), eq(courseTeachers.userId, actor.id)))
+            .limit(1);
+          if (!own) {
+            console.warn(`[admin] acción rechazada: ${actor.id} no es profesor del curso ${courseId}`);
+            throw new AdminError("No tienes permiso para hacer esto.");
+          }
+        }
         const result = await opts.run(parsed.data, { actor, tx });
         const entries = Array.isArray(result.audit) ? result.audit : [result.audit];
         if (entries.length) {

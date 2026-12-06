@@ -72,6 +72,9 @@ describe("buildSystemPrompt", () => {
     expect(p).toContain("1.2 Niveles  ← LECCIÓN ACTUAL");
     expect(p).toContain("Ahora está en la lección 1.2 Niveles");
     expect(p).toContain("Ana");
+    // Solo el contenido del curso: nada de conocimiento de fuera.
+    expect(p).toContain("SOLO respondes preguntas sobre el contenido de ESTE curso");
+    expect(p).toContain("No des orientaciones generales ni conocimiento de fuera del curso");
   });
 });
 

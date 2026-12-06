@@ -12,7 +12,7 @@ export default function ProfesorPage() {
     <div className="space-y-8">
       <div className="space-y-1">
         <h1 className="text-4xl">Tus cursos como profesor</h1>
-        <p className="text-muted">Las dudas pendientes de tus cursos, de la más antigua a la más reciente, y el acceso a cada foro.</p>
+        <p className="text-muted">Las dudas pendientes de tus cursos, de la más antigua a la más reciente, el acceso a cada foro y los recursos que ven tus alumnos.</p>
       </div>
       <Suspense fallback={<p className="text-subtle">Cargando…</p>}>
         <TeacherCourses />
@@ -55,6 +55,9 @@ async function TeacherCourses() {
                 </span>
                 <Link href={`/cursos/${c.slug}/foro`} className="btn btn-ghost btn-sm">
                   Abrir el foro
+                </Link>
+                <Link href={`/profesor/cursos/${c.id}/recursos`} className="btn btn-ghost btn-sm">
+                  Recursos del curso
                 </Link>
               </div>
             </div>

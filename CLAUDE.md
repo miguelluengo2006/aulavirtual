@@ -26,7 +26,7 @@ Los vídeos y los tests se consumen solo dentro de la plataforma. Lo único desc
 | Rol | Puede |
 |---|---|
 | `admin` | Todo: crear/importar/publicar cursos, asignar profesores, ver todas las métricas, gestionar usuarios y pagos |
-| `teacher` | Solo en los cursos que tiene asignados: responder dudas de lecciones, moderar el foro del curso (fijar, cerrar, borrar mensajes), ver las métricas de sus cursos. **No** crea ni edita contenido |
+| `teacher` | Solo en los cursos que tiene asignados: responder dudas de lecciones, moderar el foro del curso (fijar, cerrar, borrar mensajes), **añadir y quitar recursos** (archivos y enlaces) y ver las métricas de sus cursos. **No** crea ni edita módulos, lecciones ni tests |
 | `student` | Ver los cursos a los que tiene acceso, hacer quizzes, preguntar dudas, participar en el foro |
 
 Un profesor se asigna por curso (`course_teachers`). Un mismo usuario puede ser profesor de varios cursos.
@@ -58,7 +58,7 @@ Secciones (barra lateral azul marino, contenido claro):
 **Cuentas bloqueadas** (`user.banned`): no pueden entrar (hook `session.create.before` en `auth.ts`), `getCurrentUser` las trata como sin sesión y `adminAction` las rechaza. Al bloquear se cierran sus sesiones. No se puede bloquear a uno mismo ni a un admin (quitarle antes el rol).
 
 **Seguridad (no saltarse nunca):**
-- Toda acción del panel se crea con `adminAction()` de `src/lib/admin/action.ts` y vive en `src/app/admin/_actions/`. Comprueba sesión y rol **leyendo la base de datos en cada llamada**, valida con Zod, guarda el cambio y su registro de actividad en la misma transacción y no filtra errores internos. Proteger la página no basta: una Server Action se puede llamar sin la interfaz.
+- Toda acción del panel se crea con `adminAction()` de `src/lib/admin/action.ts` y vive en `src/app/admin/_actions/`. Por defecto solo admin; con `courseStaff` (hoy solo los recursos) también el profesor asignado a ese curso. Comprueba sesión y rol **leyendo la base de datos en cada llamada**, valida con Zod, guarda el cambio y su registro de actividad en la misma transacción y no filtra errores internos. Proteger la página no basta: una Server Action se puede llamar sin la interfaz.
 - En archivos `"use server"` solo se exportan `async function`; el `adminAction(...)` se guarda en una constante sin exportar y la función exportada la llama.
 - Las consultas de las páginas (`src/lib/admin/queries.ts`) vuelven a comprobar el rol (defensa en profundidad).
 - Acciones delicadas (`sensitive: true`: rol, borrar curso o lección, cerrar sesiones) exigen haber entrado en las últimas 12 h; si no, piden volver a entrar.
@@ -281,6 +281,7 @@ Panel de admin (y panel del profesor, filtrado a sus cursos):
 
 Material de apoyo de una lección o de un módulo (los de un módulo salen en todas sus lecciones): **archivos** (PDF, Office, imágenes, ZIP, DWG/DXF/IFC/RVT/RFA/NWD…, hasta 200 MB) o **enlaces** http(s).
 - Se gestionan en el panel, pestaña **Recursos** del curso (`_components/resources-panel.tsx`, acciones en `_actions/resources.ts`): añadir, renombrar, ordenar y quitar. Reglas puras con tests en `src/lib/resource-rules.ts`.
+- **Los profesores** también, solo en sus cursos: desde su panel, `/profesor/cursos/<id>/recursos` (mismo componente). Las acciones usan `adminAction` con la opción `courseStaff`, que deja pasar a un profesor solo si está asignado al curso del recurso (comprobado en la base de datos dentro de la transacción) y apunta el cambio en el registro de actividad como cualquier otra acción.
 - Los archivos van al mismo bucket R2, en `recursos/<courseId>/<uuid>/<nombre>`. El navegador del admin los sube **directamente a R2** con una URL firmada (`presignPut`), porque Vercel no acepta subidas grandes; después `addFileResource` comprueba que la clave es de ese curso y que el archivo existe y no pasa del límite. Al quitar un recurso se borra también de R2.
 - El alumno los descarga por `GET /api/recursos/<id>`: comprueba `canAccessCourse` y redirige a una URL firmada de 5 minutos que descarga con su nombre (`Content-Disposition: attachment`). Los enlaces también pasan por ahí y se abren en otra pestaña.
 - **CORS del bucket**: además de GET/HEAD, debe permitir **PUT** con la cabecera `Content-Type` desde la web (ver "Configuración de R2").
@@ -290,7 +291,7 @@ Material de apoyo de una lección o de un módulo (los de un módulo salen en to
 Chat de estudio en cada lección (`src/components/classroom/course-assistant.tsx`), con respuestas en streaming desde `POST /api/asistente` (`src/app/api/asistente/route.ts`). Reglas puras con tests en `src/lib/assistant-rules.ts`.
 - Solo para quien tiene acceso al curso (`canAccessCourse`). La clave `GEMINI_API_KEY` solo vive en el servidor; el navegador nunca habla con Gemini (la CSP no cambia).
 - **Qué sabe**: descripción del curso y, de cada lección, título, descripción y puntos clave (`keyPoints`), marcando la lección actual (`buildSystemPrompt`). **Nunca** recibe las preguntas ni respuestas de los tests. Para que sepa más de cada vídeo, hay que enriquecer `description` y `keyPoints` (o añadir el guion a la lección).
-- Instrucciones: en español, breve, texto plano, basado en el material; si algo no está en el curso lo dice y remite a «Dudas»; no inventa; no da las respuestas del test; no sale de la temática.
+- Instrucciones: en español, breve, texto plano. **Solo responde sobre el contenido del curso** con el material que recibe: lo que no está en el curso (aunque sea del mismo tema) o no tiene que ver con él lo rechaza con amabilidad y remite a «Dudas»; no da conocimiento de fuera; no inventa; no da las respuestas del test.
 - **Límite**: 20 mensajes cada 10 min y 100 al día por persona (`ASSISTANT_LIMITS`). Cada pregunta se apunta en `assistant_messages` (quién, curso, lección y cuándo); **el texto de las conversaciones no se guarda en la base de datos**: vive en el navegador del alumno (`sessionStorage`, por lección). Historial enviado: últimos 12 turnos.
 - Pruebas en local sin clave real: `GEMINI_BASE_URL` apunta a un Gemini de mentira.
 
