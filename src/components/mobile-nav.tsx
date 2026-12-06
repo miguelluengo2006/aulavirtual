@@ -34,7 +34,7 @@ export function MobileNav({ extra = [] }: { extra?: NavLink[] }) {
         aria-label="Secciones"
         className="absolute left-1/2 top-12 z-50 flex w-56 -translate-x-1/2 flex-col gap-1 rounded-3xl border border-white/12 p-2 text-sm shadow-2xl shadow-black/60"
         // Fondo opaco: el texto de la página no debe verse a través del menú.
-        style={{ backgroundColor: "rgb(6 20 48)" }}
+        style={{ backgroundColor: "rgb(22 51 95)" }}
       >
         {links.map((l) => (
           <Link key={l.href} href={l.href} onClick={close} className="rounded-2xl px-4 py-2.5 hover:bg-white/10">

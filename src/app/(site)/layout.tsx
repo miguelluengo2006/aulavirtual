@@ -9,7 +9,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <>
         <header className="sticky top-0 z-40 px-4 pt-4">
-          <div className="glass mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full bg-navy/80 px-3 pl-5">
+          <div className="glass mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full bg-background/80 px-3 pl-5">
             <Link href="/" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-semibold tracking-tight">
               <span
                 aria-hidden

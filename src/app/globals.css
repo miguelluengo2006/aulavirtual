@@ -7,7 +7,7 @@
  */
 
 :root {
-  --background: #061430; /* azul marino profundo */
+  --background: #16335f; /* azul de fondo (más claro que el marino de la marca) */
   --foreground: #ffffff;
   --muted: rgb(226 236 255 / 0.76);
   --subtle: rgb(226 236 255 / 0.52);
@@ -47,9 +47,9 @@ body {
   line-height: 1.6;
   /* Luz ambiental fija: da profundidad al cristal sin competir con el contenido. */
   background:
-    radial-gradient(60rem 40rem at 85% -10%, rgb(45 212 191 / 0.16), transparent 60%),
-    radial-gradient(55rem 40rem at -10% 35%, rgb(59 130 246 / 0.22), transparent 60%),
-    var(--background);
+    radial-gradient(60rem 40rem at 85% -10%, rgb(45 212 191 / 0.18), transparent 60%),
+    radial-gradient(55rem 40rem at -10% 35%, rgb(96 165 250 / 0.26), transparent 60%),
+    linear-gradient(180deg, #1b3c6e 0%, var(--background) 60%);
   background-attachment: fixed;
 }
 

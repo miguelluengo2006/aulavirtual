@@ -273,7 +273,7 @@ export function AssistantLauncher({ lessonId, enabled, forumUrl }: { lessonId: s
           role="dialog"
           aria-label="Asistente del curso"
           className="fixed inset-0 z-50 flex flex-col overflow-hidden border-white/12 shadow-2xl shadow-black/60 backdrop-blur-xl sm:inset-auto sm:bottom-24 sm:right-6 sm:h-[min(640px,calc(100vh-8rem))] sm:w-[400px] sm:rounded-3xl sm:border"
-          style={{ backgroundColor: "rgb(6 20 48 / 0.97)" }}
+          style={{ backgroundColor: "rgb(22 51 95 / 0.98)" }}
         >
           <CourseAssistant lessonId={lessonId} enabled={enabled} open={open} onClose={close} />
         </div>

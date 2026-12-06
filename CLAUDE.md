@@ -332,7 +332,7 @@ Cuatro páginas en `src/app/(site)/`, con piezas comunes en `src/components/land
 
 ## Diseño
 
-Estilo inspirado en myofia.com con paleta **azul, blanco y turquesa**: fondo azul marino `#061430` con luz ambiental azul y turquesa, texto y botón principal blancos, tipografía **Poppins** (`@fontsource/poppins`, 400/500/600), paneles de cristal translúcidos y botones píldora. Todo está en `src/app/globals.css`; **usar sus clases en vez de inventar estilos nuevos**:
+Estilo inspirado en myofia.com con paleta **azul, blanco y turquesa**: fondo azul `#16335f` (más claro que el marino; degradado desde `#1b3c6e` arriba) con luz ambiental azul y turquesa. El azul marino `#061430` (`navy`) queda para el texto sobre botones blancos y los paneles opacos, texto y botón principal blancos, tipografía **Poppins** (`@fontsource/poppins`, 400/500/600), paneles de cristal translúcidos y botones píldora. Todo está en `src/app/globals.css`; **usar sus clases en vez de inventar estilos nuevos**:
 
 | Clase | Para |
 |---|---|
