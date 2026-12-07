@@ -44,7 +44,9 @@ function run(cmd: string, argv: string[], quiet = false): Promise<string> {
     p.on("error", (e) =>
       reject(
         (e as NodeJS.ErrnoException).code === "ENOENT"
-          ? new Error(`No se encuentra ${cmd}. Instálalo (p. ej. "brew install ffmpeg").`)
+          ? new Error(
+              `No se encuentra ${cmd}. Instálalo: en Windows, "winget install Gyan.FFmpeg" (y abre una terminal nueva); en Mac, "brew install ffmpeg".`,
+            )
           : e,
       ),
     );

@@ -43,11 +43,13 @@ const todo = matches.filter((x) => force || !x.done).slice(0, limit);
 console.log(`\n${todo.length} vídeo(s) por procesar (${matches.filter((x) => x.done).length} ya tenían vídeo).\n`);
 
 function prepare(file: string, dest: string): Promise<string> {
-  const argv = ["tsx", "scripts/video-prepare.ts", join(videoDir, file), dest];
+  // Se lanza con el mismo Node y tsx cargado como módulo (no con "npx"): así funciona
+  // igual en Windows, donde lanzar "npx" sin una consola intermedia falla.
+  const argv = ["--import", "tsx", "scripts/video-prepare.ts", join(videoDir, file), dest];
   if (upload) argv.push("--upload");
   if (height) argv.push(`--height=${height}`);
   return new Promise((resolve, reject) => {
-    const p = spawn("npx", argv, { stdio: ["ignore", "pipe", "inherit"] });
+    const p = spawn(process.execPath, argv, { stdio: ["ignore", "pipe", "inherit"] });
     let out = "";
     p.stdout.on("data", (d) => {
       out += d;
